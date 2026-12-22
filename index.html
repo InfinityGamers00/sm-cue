@@ -125,6 +125,7 @@
     .dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}.dialog-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .field label{display:block;margin-bottom:5px;color:var(--muted);font:9px var(--mono);letter-spacing:.06em;text-transform:uppercase}
     .field input,.field select{width:100%;height:34px;padding:0 9px;border:1px solid var(--line);border-radius:5px;background:#10110f;color:var(--text);font-size:11px}
+    .keybind-list{display:grid;gap:7px}.keybind-row{display:grid;grid-template-columns:minmax(0,1fr) 145px;align-items:center;gap:10px;color:var(--text);font-size:11px}.keybind-row input{height:34px;padding:0 9px;border:1px solid var(--line);border-radius:5px;background:#10110f;color:var(--lime);font:11px var(--mono);text-align:center;cursor:pointer}
     .field input::placeholder{color:#65665f}.field .wide{grid-column:1/-1}.inline-field{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:10px}
     .inline-field input[type=checkbox]{accent-color:var(--lime)}.list{display:grid;gap:6px;margin-top:9px}.list-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid var(--line);border-radius:5px;background:#12130f}
     .list-row .row-copy{flex:1;min-width:0}.row-copy strong{display:block;overflow:hidden;font-size:10px;text-overflow:ellipsis;white-space:nowrap}.row-copy small{color:var(--muted);font:9px var(--mono)}
@@ -410,16 +411,8 @@
           <button data-menu-action="import" type="button">Import project</button>
           <button data-menu-action="export" type="button">Export MP4</button>
         </div></details>
-        <details><summary>Tools</summary><div class="menu-popover">
-          <button data-menu-action="audio" type="button">Audio &amp; playback</button>
-          <button data-menu-action="cues" type="button">Stage cues</button>
-          <button data-menu-action="cast" type="button">Cast &amp; movement</button>
-          <button data-menu-action="tempo" type="button">Tempo</button>
-          <button data-menu-action="meter" type="button">Meter</button>
-          <button data-menu-action="sections" type="button">Sections</button>
-        </div></details>
-        <details><summary>Help</summary><div class="menu-popover">
-          <button data-menu-action="help" type="button">Keyboard shortcuts</button>
+        <details><summary>Preferences</summary><div class="menu-popover">
+          <button data-menu-action="preferences" type="button">Keyboard shortcuts</button>
         </div></details>
       </nav>
       <div class="spacer"></div>
@@ -672,7 +665,6 @@
   <dialog id="accountDialog">
     <div class="dialog-head"><div><h2>Account &amp; cloud projects</h2><p>Sign in with Gmail to save projects to Google Drive.</p></div><button class="btn small" data-close="accountDialog" type="button">Close</button></div>
     <div class="account-dialog-grid">
-      <div class="field"><label for="googleClientId">Google OAuth client ID</label><input id="googleClientId" placeholder="123...apps.googleusercontent.com"></div>
       <div class="field"><label>Account status</label><div class="hint" id="accountStatus">Not signed in</div></div>
       <div class="dialog-actions"><button class="btn" id="googleSignOut" type="button">Sign out</button><button class="btn primary" id="googleSignIn" type="button">Sign in with Google</button></div>
       <div class="subhead"><strong>Google Drive projects</strong></div>
@@ -682,13 +674,27 @@
   </dialog>
 
   <dialog id="helpDialog">
-    <div class="dialog-head"><div><h2>Keyboard shortcuts</h2><p>Quick controls for timeline playback and editing.</p></div><button class="btn small" data-close="helpDialog" type="button">Close</button></div>
-    <div class="component-section"><h3 class="component-section-title">Playback</h3><p class="hint">Space: play or pause<br>Left / Right: step one beat<br>Shift + Left / Right: step one measure<br>Home: return to the start<br>Alt + mouse wheel: zoom timeline</p></div>
+    <div class="dialog-head"><div><h2>Preferences</h2><p>Click a shortcut, then press the key combination you want to use.</p></div><button class="btn small" data-close="helpDialog" type="button">Close</button></div>
+    <div class="component-section">
+      <h3 class="component-section-title">Keyboard shortcuts</h3>
+      <div class="keybind-list">
+        <label class="keybind-row"><span>Play / pause</span><input data-keybind="playPause" readonly></label>
+        <label class="keybind-row"><span>Step one beat left</span><input data-keybind="stepBeatLeft" readonly></label>
+        <label class="keybind-row"><span>Step one beat right</span><input data-keybind="stepBeatRight" readonly></label>
+        <label class="keybind-row"><span>Step one measure left</span><input data-keybind="stepMeasureLeft" readonly></label>
+        <label class="keybind-row"><span>Step one measure right</span><input data-keybind="stepMeasureRight" readonly></label>
+        <label class="keybind-row"><span>Return to the start</span><input data-keybind="returnToStart" readonly></label>
+        <label class="keybind-row"><span>Close dialog / panel</span><input data-keybind="closeDialog" readonly></label>
+        <label class="keybind-row"><span>Timeline zoom modifier</span><input data-keybind-modifier="zoomTimeline" readonly></label>
+      </div>
+      <p class="hint">For timeline zoom, hold the selected modifier and use the mouse wheel.</p>
+    </div>
+    <div class="dialog-actions"><button class="btn" id="resetKeybinds" type="button">Reset defaults</button><button class="btn primary" data-close="helpDialog" type="button">Done</button></div>
   </dialog>
 
   <dialog id="exportDialog">
     <div class="dialog-head"><div><h2>Export MP4</h2><p>Render the preview exactly as it appears in the editor.</p></div><button class="btn small" data-close="exportDialog" type="button">Close</button></div>
-    <div class="export-preview-card"><span>EXPORT PREVIEW</span><strong id="exportProjectName">Bara Dalam Aksara</strong><small id="exportRangeSummary">Measure 1 · beat 1 → measure 12 · beat 1</small></div>
+    <div class="export-preview-card"><span>EXPORT PREVIEW</span><strong id="exportProjectName">Untitled project</strong><small id="exportRangeSummary">Measure 1 · beat 1 → measure 12 · beat 1</small></div>
     <div class="quality-grid">
       <label class="quality"><input type="radio" name="quality" value="720" checked><strong>720p</strong><small>1280 × 720</small></label>
       <label class="quality"><input type="radio" name="quality" value="1080"><strong>1080p</strong><small>1920 × 1080</small></label>
@@ -712,6 +718,16 @@
       const $ = (s, r=document) => r.querySelector(s);
       const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
       const GOOGLE_DEFAULT_CLIENT_ID="66826398052-bdjt127vafvgs7896t4ikp0vn6s7drhh.apps.googleusercontent.com";
+      const keybindDefinitions={
+        playPause:{code:"Space",shift:false,alt:false,ctrl:false,meta:false},
+        stepBeatLeft:{code:"ArrowLeft",shift:false,alt:false,ctrl:false,meta:false},
+        stepBeatRight:{code:"ArrowRight",shift:false,alt:false,ctrl:false,meta:false},
+        stepMeasureLeft:{code:"ArrowLeft",shift:true,alt:false,ctrl:false,meta:false},
+        stepMeasureRight:{code:"ArrowRight",shift:true,alt:false,ctrl:false,meta:false},
+        returnToStart:{code:"Home",shift:false,alt:false,ctrl:false,meta:false},
+        closeDialog:{code:"Escape",shift:false,alt:false,ctrl:false,meta:false}
+      };
+      let keybindSettings=loadKeybindSettings();
       const player = $("#audioPlayer");
       const componentPanelMeta={
         audioDialog:{title:"Audio & playback",icon:"♫"},
@@ -809,21 +825,15 @@
       };
       let animations = {};
 
-      function seedProject(name, withCast) {
-        const members = withCast ? [
-          ["Delbert","Pak Effendi","left"],["Joshua","Soekarno","left"],["Regis","Murid","left"],["Afandi","Aparat","left"],["Miko","Teman 1","left"],["Jessica","Pendemo","left"],["Made","Herman Lantang","left"],["Rachel","Pembawa Almet","left"],["Gavi","Ensemble","left"],["Kezia","Murid","left"],["Helena","Ensemble","left"],["Nathaniel","Ensemble","left"],["Keith","Pejabat","left"],["Amanda","Pejabat","left"],
-          ["Antony","Prolog","on"],["Calista","Prolog","on"],["Blessya","Prolog","on"],["Warren","Prolog","on"],
-          ["Nikita","Murid","right"],["Celine","Pendemo","right"],["Bella","Pendemo","right"],["Valen","Pembawa Almet","right"],["Axel","Gie","right"],["Juno","Murid","right"],["Jerome","Ensemble","right"],["Joachim","Orang Miskin","right"]
-        ].map((item,i)=>({id:i+1,name:item[0],tag:item[1],lane:item[2]})) : [];
+      function seedProject(name) {
         return {id:crypto.randomUUID(),name,trackTitle:name,audioName:"",lyricName:"",audioOffsetBeats:0,watermarkText:"CUEFRAME\nSTAGE MANAGER",watermarkMode:"text",watermarkLogo:"",watermarkLogoName:"",watermarkPosition:"bottom-right",watermarkScale:1,watermarkOpacity:.85,monitorTextScale:.85,monitorFont:"Inconsolata",monitorTextColor:"#eeeeee",monitorTextWeight:500,monitorTextStyle:"normal",monitorCaps:false,monitorGlow:false,monitorTextStyles:createDefaultMonitorTextStyles(),monitorLineStyles:createDefaultMonitorLineStyles(),monitorSideWidth:19.2,monitorLyricsHeight:18,monitorSongHeight:18,monitorMeterHeight:10,monitorClockHeight:15,monitorCountsHeight:16,monitorWatermarkHeight:12,monitorLaneSplit1:33.333,monitorLaneSplit2:66.666,bpm:77,bpmNote:4,bpmDotted:false,numerator:4,denominator:4,tempoEnabled:true,meterEnabled:true,volume:.8,loop:false,follow:true,
-          members,cues:withCast?[{id:1,bar:4,beat:4,side:"L",text:"Stand by — left entrance"},{id:2,bar:9,beat:2,side:"R",text:"Right side — set prop"}]:[],
-          moves:[],tempoChanges:[],meterChanges:[],sections:withCast?[{id:1,name:"Opening",bar:1,beat:1,outBar:5,outBeat:1,length:16},{id:2,name:"Verse",bar:5,beat:1,outBar:9,outBeat:1,length:16}]:[]};
+          members:[],cues:[],moves:[],tempoChanges:[],meterChanges:[],sections:[]};
       }
       function migrateOldProject() {
-        const migrated=seedProject("Bara Dalam Aksara",true);
+        const migrated=seedProject("");
         try {
           const old=JSON.parse(localStorage.getItem("cueframe-workspace")||"null");
-          if(!old) return migrated;
+          if(!old) return null;
           if(Array.isArray(old.members)) migrated.members=old.members;
           if(typeof old.title==="string") migrated.trackTitle=old.title;
           if(old.bpm) migrated.bpm=Number(old.bpm)||77;
@@ -852,10 +862,10 @@
           if(raw && Array.isArray(raw.projects) && raw.projects.length) return raw;
         } catch(error) { console.error("Could not load projects.",error); }
         const project=migrateOldProject();
-        return {activeId:project.id,projects:[project]};
+        return project?{activeId:project.id,projects:[project]}:{activeId:null,projects:[]};
       }
       let workspace=loadProjects();
-      let project=workspace.projects.find(item=>item.id===workspace.activeId)||workspace.projects[0];
+      let project=workspace.projects.find(item=>item.id===workspace.activeId)||seedProject("");
       workspace.projects.forEach(item=>{
         if(!Number.isFinite(Number(item.audioDuration)))item.audioDuration=0;
         if(!Number.isFinite(Number(item.measureCount)))item.measureCount=0;
@@ -906,12 +916,54 @@
         const toast=$("#toast"); toast.textContent=message; toast.classList.add("show");
         clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);
       }
+      function loadKeybindSettings() {
+        const defaults={...keybindDefinitions,zoomTimeline:"Alt"};
+        try {
+          const saved=JSON.parse(localStorage.getItem("cueframe-keybinds-v1")||"null");
+          if(!saved||typeof saved!=="object")return defaults;
+          Object.keys(keybindDefinitions).forEach(id=>{
+            if(saved[id]?.code)defaults[id]={...keybindDefinitions[id],...saved[id]};
+          });
+          if(["Alt","Control","Shift","Meta"].includes(saved.zoomTimeline))defaults.zoomTimeline=saved.zoomTimeline;
+        } catch(error) { console.error("Could not load keyboard preferences.",error); }
+        return defaults;
+      }
+      function saveKeybindSettings() {
+        localStorage.setItem("cueframe-keybinds-v1",JSON.stringify(keybindSettings));
+      }
+      function keyName(code) {
+        return ({Space:"Space",ArrowLeft:"Left arrow",ArrowRight:"Right arrow",ArrowUp:"Up arrow",ArrowDown:"Down arrow",Escape:"Escape",Enter:"Enter",Home:"Home",End:"End",Backspace:"Backspace",Delete:"Delete",Tab:"Tab"}[code]||code.replace(/^Key/,"").replace(/^Digit/,""));
+      }
+      function formatKeybind(setting) {
+        const modifiers=[];
+        if(setting.ctrl)modifiers.push("Ctrl");
+        if(setting.alt)modifiers.push("Alt");
+        if(setting.shift)modifiers.push("Shift");
+        if(setting.meta)modifiers.push("Meta");
+        return [...modifiers,keyName(setting.code)].join(" + ");
+      }
+      function keybindMatches(event,id) {
+        const setting=keybindSettings[id];
+        return !!setting&&event.code===setting.code&&event.shiftKey===setting.shift&&event.altKey===setting.alt&&event.ctrlKey===setting.ctrl&&event.metaKey===setting.meta;
+      }
+      function modifierMatches(event,modifier) {
+        return ({Alt:event.altKey,Control:event.ctrlKey,Shift:event.shiftKey,Meta:event.metaKey}[modifier]||false);
+      }
+      function renderKeybindInputs() {
+        $$("[data-keybind]").forEach(input=>{
+          input.value=formatKeybind(keybindSettings[input.dataset.keybind]);
+        });
+        $$("[data-keybind-modifier]").forEach(input=>{
+          input.value=keybindSettings[input.dataset.keybindModifier]+" + mouse wheel";
+        });
+      }
       function saveWorkspace() {
         try { localStorage.setItem("cueframe-projects-v2",JSON.stringify(workspace)); $("#saveLabel").textContent="Saved on this device"; }
         catch(error) { $("#saveLabel").textContent="Local save unavailable"; showToast("Could not save this project: "+error.message); }
         queueDatabaseSave();
       }
       function queueDatabaseSave() {
+        if(!workspace.projects.some(item=>item.id===project.id))return;
         clearTimeout(databaseSaveTimer);
         databaseSaveTimer=setTimeout(()=>saveProjectToDatabase().catch(error=>{
           console.warn("Could not sync the project to Supabase.",error);
@@ -1404,6 +1456,7 @@
       function openDialog(id){
         const dialog=$("#"+id);if(!dialog)return;
         if(componentPanelMeta[id]){selectComponentPanel(id);return;}
+        if(id==="helpDialog")renderKeybindInputs();
         if(id==="projectDialog"||id==="exportDialog"||id==="accountDialog"||id==="helpDialog"){closeToolDialogs();if(!dialog.open)dialog.showModal();return;}
         closeToolDialogs();if(!dialog.open)dialog.show();
       }
@@ -1468,7 +1521,7 @@
         if(projectDialogMode==="rename"){
           project.name=name;$("#projectDialog").close();saveWorkspace();renderAll();showToast("Project renamed.");return;
         }
-        const next=seedProject(name,false);workspace.projects.push(next);$("#projectDialog").close();$("#projectName").value="";loadProject(next);renderProjectPicker();showEditor();
+        const next=seedProject(name);workspace.projects.push(next);$("#projectDialog").close();$("#projectName").value="";loadProject(next);renderProjectPicker();showEditor();
       });
       function saveProjectFile() {
         const blob=new Blob([JSON.stringify(project,null,2)],{type:"application/json"});
@@ -1496,9 +1549,8 @@
         $("#googleSignOut").disabled=!googleAccessToken;
       }
       function initializeGoogleAuth() {
-        const clientId=$("#googleClientId").value.trim()||GOOGLE_DEFAULT_CLIENT_ID;
+        const clientId=GOOGLE_DEFAULT_CLIENT_ID;
         if(!clientId||!window.google?.accounts?.oauth2)return false;
-        localStorage.setItem("cueframe-google-client-id",clientId);
         googleTokenClient=window.google.accounts.oauth2.initTokenClient({
           client_id:clientId,
           scope:"openid email profile https://www.googleapis.com/auth/drive.file",
@@ -1546,7 +1598,6 @@
         const imported=await response.json();imported.id=crypto.randomUUID();imported.driveFileId=id;
         workspace.projects.push(imported);saveWorkspace();loadProject(imported);$("#accountDialog").close();showToast("Account project opened.");
       }
-      $("#googleClientId").value=localStorage.getItem("cueframe-google-client-id")||GOOGLE_DEFAULT_CLIENT_ID;
       async function startGoogleSignIn() {
         if(!initializeGoogleAuth()){
           await new Promise(resolve=>setTimeout(resolve,800));
@@ -1556,7 +1607,6 @@
       }
       $("#googleSignIn").addEventListener("click",startGoogleSignIn);
       $("#landingSignIn").addEventListener("click",startGoogleSignIn);
-      $("#googleClientId").addEventListener("change",()=>{localStorage.setItem("cueframe-google-client-id",$("#googleClientId").value.trim());googleTokenClient=null;});
       $("#googleSignOut").addEventListener("click",()=>{if(googleAccessToken&&window.google?.accounts?.oauth2)window.google.accounts.oauth2.revoke(googleAccessToken,()=>{});googleAccessToken=null;googleUser=null;renderAccountStatus();$("#accountProjectList").innerHTML='<div class="row-empty">Sign in to see account projects.</div>';$("#accountDialog").close();renderLanding();showLanding();});
       $("#accountSave").addEventListener("click",()=>saveProjectToDrive().catch(error=>showToast(error.message||"Could not save the project.")));
       $("#accountLoad").addEventListener("click",()=>loadDriveProjects().catch(error=>showToast(error.message||"Could not load account projects.")));
@@ -1582,7 +1632,7 @@
         else if(action==="import")$("#projectFile").click();
         else if(action==="rename")openProjectDialog("rename");
         else if(action==="export"){prepareExportRange();openDialog("exportDialog");}
-        else if(action==="help")openDialog("helpDialog");
+        else if(action==="preferences")openDialog("helpDialog");
         else if(["audio","cues","cast","tempo","meter","sections"].includes(action))openDialog(action==="audio"?"audioDialog":action+"Dialog");
       }));
       $$("[data-dialog]").forEach(button=>button.addEventListener("click",()=>openDialog(button.dataset.dialog)));
@@ -1667,17 +1717,45 @@
       });
       player.addEventListener("ended",stopPlaybackFrame);
       player.addEventListener("error",()=>showToast("This audio file could not be decoded by the browser."));
+      $("#helpDialog").addEventListener("keydown",event=>{
+        const target=event.target;
+        if(!(target instanceof Element))return;
+        const keyInput=target.closest("[data-keybind]");
+        const modifierInput=target.closest("[data-keybind-modifier]");
+        if(!keyInput&&!modifierInput)return;
+        event.preventDefault();event.stopPropagation();
+        if(modifierInput){
+          const modifier={AltLeft:"Alt",AltRight:"Alt",ControlLeft:"Control",ControlRight:"Control",ShiftLeft:"Shift",ShiftRight:"Shift",MetaLeft:"Meta",MetaRight:"Meta"}[event.code];
+          if(!modifier)return;
+          keybindSettings.zoomTimeline=modifier;
+          modifierInput.value=modifier+" + mouse wheel";
+        }else{
+          if(["AltLeft","AltRight","ControlLeft","ControlRight","ShiftLeft","ShiftRight","MetaLeft","MetaRight"].includes(event.code))return;
+          keybindSettings[keyInput.dataset.keybind]={code:event.code,shift:event.shiftKey,alt:event.altKey,ctrl:event.ctrlKey,meta:event.metaKey};
+          keyInput.value=formatKeybind(keybindSettings[keyInput.dataset.keybind]);
+        }
+        saveKeybindSettings();target.blur();
+      });
+      $("#resetKeybinds").addEventListener("click",()=>{
+        keybindSettings={...keybindDefinitions,zoomTimeline:"Alt"};
+        saveKeybindSettings();renderKeybindInputs();showToast("Keyboard shortcuts reset.");
+      });
       document.addEventListener("keydown",event=>{
         const target=event.target,editing=target instanceof Element&&target.closest("input,textarea,select,[contenteditable=true]");
         if(editing||$("#editorMain").classList.contains("hidden")||$("#projectDialog").open||$("#exportDialog").open)return;
         const button=target instanceof Element&&target.closest("button");
-        if(event.code==="Space"&&!button){event.preventDefault();togglePlayback();return;}
+        if(keybindMatches(event,"playPause")&&!button){event.preventDefault();togglePlayback();return;}
         if(button)return;
-        if(event.key==="ArrowLeft"||event.key==="ArrowRight"){
-          event.preventDefault();const position=timelineBeatAtAudioTime(player.currentTime||0),direction=event.key==="ArrowLeft"?-1:1;
-          const step=event.shiftKey?meterAtBeat(position).numerator:1;seekToBeat(position+direction*step);
-        }else if(event.key==="Home"){event.preventDefault();seekToBeat(0);}
-        else if(event.key==="Escape")closeToolDialogs();
+        if(keybindMatches(event,"stepBeatLeft")||keybindMatches(event,"stepMeasureLeft")){
+          event.preventDefault();const position=timelineBeatAtAudioTime(player.currentTime||0);
+          const step=keybindMatches(event,"stepMeasureLeft")?meterAtBeat(position).numerator:1;
+          seekToBeat(position-step);
+        }else if(keybindMatches(event,"stepBeatRight")||keybindMatches(event,"stepMeasureRight")){
+          event.preventDefault();const position=timelineBeatAtAudioTime(player.currentTime||0);
+          const step=keybindMatches(event,"stepMeasureRight")?meterAtBeat(position).numerator:1;
+          seekToBeat(position+step);
+        }else if(keybindMatches(event,"returnToStart")){event.preventDefault();seekToBeat(0);}
+        else if(keybindMatches(event,"closeDialog"))closeToolDialogs();
       });
       $("#volumeInput").addEventListener("input",()=>{project.volume=Number($("#volumeInput").value);player.volume=project.volume;saveWorkspace();});
       $("#loopInput").addEventListener("change",()=>{project.loop=$("#loopInput").checked;player.loop=project.loop;saveWorkspace();});
@@ -1688,7 +1766,7 @@
         else updateTimelineNavigator();
       });
       $("#timelineViewport").addEventListener("wheel",event=>{
-        if(!event.altKey)return;
+        if(!modifierMatches(event,keybindSettings.zoomTimeline))return;
         event.preventDefault();
         const delta=event.deltaY||event.deltaX;if(!delta)return;
         const viewport=$("#timelineViewport"),rect=viewport.getBoundingClientRect(),localX=event.clientX-rect.left;
