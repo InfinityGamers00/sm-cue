@@ -1,0 +1,2104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08090b">
+  <title>cueframe — stage editor</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+    :root {
+      color-scheme: dark; --bg:#08090b; --panel:#101216; --raised:#191c21; --line:#2c3038;
+      --soft:#20232a; --text:#f3f2ed; --muted:#a0a3ab; --dim:#747984; --lime:#f2c94c;
+      --orange:#f2c94c; --blue:#c2d0e0; --pink:#f2c94c; --green:#9eb39a;
+      --mono:"Inconsolata","Courier New",monospace; --sans:"DM Sans",sans-serif; --display:"Manrope","DM Sans",sans-serif;
+    }
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 var(--sans)}
+    button,input,select{font:inherit} button{color:inherit} button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+    .shell{max-width:1600px;margin:auto;padding:0 36px 36px}.topbar{height:68px;display:flex;align-items:center;gap:18px;border-bottom:1px solid var(--soft)}
+    .brand{display:flex;align-items:center;gap:9px;white-space:nowrap}.brand-mark{width:29px;height:29px;border-radius:8px;display:grid;place-items:center;background:var(--lime);color:#17190f;font:800 16px var(--display);letter-spacing:-2px}
+    .brand-name{font:800 15px var(--display);letter-spacing:-.6px}.brand-name span{color:var(--muted);font-weight:500}
+    .divider{height:25px;width:1px;background:var(--line)}.project-select{max-width:260px;min-width:150px;height:34px;padding:0 28px 0 10px;border:1px solid var(--line);border-radius:6px;color:var(--text);background:var(--panel);font-size:11px}
+    .save-state{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11px}.save-state i{width:6px;height:6px;background:var(--green);border-radius:100%}.spacer{flex:1}
+    .btn{min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 11px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--text);font-size:11px;font-weight:600;white-space:nowrap;cursor:pointer;transition:.15s}
+    .btn:hover{border-color:#64655c;background:#22231e}.btn.primary{border-color:var(--lime);background:var(--lime);color:#17190f}.btn.primary:hover{background:#dcf69e}.btn.subtle{border-color:transparent;color:var(--muted)}.btn.subtle:hover{border-color:var(--line);color:var(--text)}
+    .btn.small{min-height:28px;padding:0 8px;font-size:10px}.btn.danger{color:#ff9a8b}.btn.icon-only{width:30px;padding:0}.icon{width:14px;height:14px;display:block;flex:0 0 auto}
+    .intro{padding:21px 0 13px;display:flex;align-items:end;justify-content:space-between;gap:16px}.intro h1{margin:3px 0 0;font:700 22px/1.2 var(--display);letter-spacing:-.7px}.intro p{margin:5px 0 0;color:var(--muted);font-size:11px}
+    .eyebrow,.label{color:var(--muted);font:9px var(--mono);letter-spacing:.1em;text-transform:uppercase}.toolstrip{display:flex;flex-wrap:wrap;gap:6px;padding:9px 10px;margin-bottom:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+    .tool-btn{min-height:31px;display:flex;align-items:center;gap:7px;padding:0 10px;border:1px solid transparent;border-radius:5px;background:transparent;color:#c5c6be;font-size:10px;cursor:pointer}
+    .tool-btn:hover{background:var(--raised);border-color:var(--line);color:var(--text)}.tool-btn .icon{color:var(--lime)}
+
+    .editor-layout{display:grid;grid-template-columns:minmax(0,1fr) 248px;gap:12px;align-items:start}.preview-panel,.panel{min-width:0;border:1px solid var(--line);border-radius:9px;background:var(--panel);overflow:hidden}
+    .panel-head{min-height:42px;padding:0 13px;display:flex;align-items:center;justify-content:space-between;gap:9px;border-bottom:1px solid var(--line)}
+    .panel-title{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600}.panel-title .dot{width:6px;height:6px;border-radius:50%;background:var(--lime)}.panel-head small{color:var(--muted);font:9px var(--mono)}
+    .monitor-wrap{padding:14px;background:#0b0c0a}.monitor-frame{position:relative;width:100%;aspect-ratio:16/9;display:grid;grid-template-columns:minmax(0,1fr) 19.2%;overflow:hidden;border:1px solid #474842;background:#000;color:#eee}
+    .monitor-main{min-width:0;display:grid;grid-template-rows:minmax(0,1fr) 20%;padding:12px 0 0 12px}.monitor-lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-height:0}
+    .monitor-lane{min-width:0;display:flex;flex-direction:column;padding:0 7px;border-right:1px solid #30312c}.monitor-lane:last-child{border-right:0}
+    .monitor-lane h3{margin:0 0 5px;padding:3px 0 7px;border-bottom:1px solid #292a25;text-align:left;color:#ddd;font:500 clamp(8px,1vw,13px) var(--mono);letter-spacing:.06em;overflow-wrap:anywhere;white-space:normal}
+    .monitor-cast{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;justify-items:center;gap:2px 3px;overflow:hidden;padding:1px}
+    .cast-card{width:100%;min-width:0;padding:3px 2px;text-align:center;border-radius:3px;animation-duration:var(--motion,.55s);animation-timing-function:cubic-bezier(.2,.8,.2,1);animation-fill-mode:both}
+    .cast-card .name{display:block;overflow:hidden;color:var(--blue);font:500 clamp(7px,.92vw,12px) var(--mono);overflow-wrap:anywhere;text-transform:uppercase;white-space:normal}
+    .cast-card.selected{outline:1px solid #87994d;background:#22251b}
+    .monitor-lane[data-lane="on"] .name{color:var(--orange)}.monitor-lane[data-lane="right"] .name{color:var(--green)}
+    .cast-card .role{display:block;overflow:hidden;color:#777870;font:clamp(6px,.64vw,9px) var(--mono);overflow-wrap:anywhere;text-transform:uppercase;white-space:normal}
+    .cast-card.enter-slide{animation-name:enter-slide}.cast-card.enter-fade{animation-name:enter-fade}.cast-card.enter-pop{animation-name:enter-pop}
+    @keyframes enter-slide{from{opacity:0;transform:translateX(var(--from-x,20px))}to{opacity:1;transform:translateX(0)}}
+    @keyframes enter-fade{from{opacity:0}to{opacity:1}}@keyframes enter-pop{0%{opacity:0;transform:scale(.7)}80%{transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
+    .monitor-lyrics{min-width:0;display:flex;flex-direction:column;justify-content:center;padding:8px 13px;border-top:2px solid #d5d5ce;background:linear-gradient(110deg,#090a0d,#050608)}
+    .monitor-lyrics .dots{display:flex;gap:4px;margin-bottom:5px}.monitor-lyrics .dots i{width:6px;height:6px;border-radius:50%;background:#676862}
+    .monitor-lyrics strong{overflow:hidden;color:#ddd;font:600 clamp(8px,1vw,13px) var(--display);overflow-wrap:anywhere;white-space:normal}
+    .monitor-lyrics small{overflow:hidden;margin-top:3px;color:#81827a;font-size:clamp(6px,.65vw,9px);overflow-wrap:anywhere;white-space:normal}
+    .lyric-karaoke{position:relative;display:block;width:fit-content;max-width:100%}
+    .lyric-karaoke .lyric-base,.lyric-karaoke .lyric-fill{display:block;overflow-wrap:anywhere;white-space:normal}
+    .lyric-karaoke .lyric-fill{position:absolute;inset:0;color:var(--lime);pointer-events:none}
+    .monitor-side{position:relative;min-width:0;display:grid;grid-template-rows:var(--monitor-song-height,18%) var(--monitor-meter-height,10%) var(--monitor-clock-height,15%) var(--monitor-counts-height,16%) minmax(0,1fr) var(--monitor-watermark-height,12%);border-left:2px solid #d9d9d2;text-align:center}
+    .monitor-song{width:100%;height:100%;min-height:0;display:flex;align-items:center;justify-content:center;margin:0;padding:5px;border-top:2px solid #d9d9d2;border-bottom:2px solid #d9d9d2;box-sizing:border-box;color:var(--blue);font:600 clamp(8px,1.35vw,16px)/1.2 var(--mono);text-transform:uppercase;overflow:hidden;overflow-wrap:anywhere;white-space:normal}
+    .monitor-meter{height:100%;min-height:0;display:flex;align-items:center;justify-content:center;padding:7px 3px;border-bottom:2px solid #d9d9d2;color:#e5e5de;font:600 clamp(8px,1.15vw,15px) var(--mono);overflow:hidden;overflow-wrap:anywhere}
+    .monitor-clock{height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:9px 3px 5px;border-bottom:2px solid #d9d9d2;box-sizing:border-box;overflow:hidden}.monitor-clock small{display:block;color:#53c9c4;font:500 clamp(7px,.8vw,10px) var(--mono);text-transform:uppercase}
+    .monitor-clock strong{display:block;margin-top:2px;color:#eee;font:500 clamp(15px,3vw,39px)/1.15 var(--mono);letter-spacing:.04em;overflow-wrap:anywhere;white-space:normal}
+    .monitor-counts{height:100%;min-height:0;display:grid;grid-template-columns:1fr 1fr;align-content:center;padding:3px 2px 6px;border-bottom:2px solid #d9d9d2;box-sizing:border-box;overflow:hidden}.monitor-counts small{display:block;color:var(--green);font:500 clamp(6px,.7vw,9px) var(--mono);overflow-wrap:anywhere}
+    .monitor-counts strong{display:block;color:var(--blue);font:500 clamp(12px,2.4vw,30px) var(--mono);overflow-wrap:anywhere;white-space:normal}
+    .monitor-counts .section-num small{color:#d5d95e}
+    .monitor-counts .section-num strong{overflow:hidden;font-size:clamp(10px,1.2vw,15px);text-overflow:ellipsis;white-space:nowrap}
+    .monitor-cue-box{min-height:0;padding:7px 6px;border-top:2px solid #d9d9d2;text-align:left;overflow:hidden}
+    .monitor-cue-box h4{margin:0 0 4px;color:var(--orange);font:600 clamp(7px,.8vw,10px) var(--mono);text-align:left;text-transform:uppercase;overflow-wrap:anywhere;white-space:normal}
+    .monitor-cue{display:flex;gap:5px;align-items:flex-start;margin:4px 0;color:var(--pink);font:500 clamp(7px,.8vw,10px) var(--mono)}
+    .monitor-cue b{color:#efb877;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .monitor-brand{position:absolute;right:0;bottom:0;left:0;height:var(--monitor-watermark-height,12%);min-height:0;display:flex;align-items:center;justify-content:center;gap:5px;padding:4px 10px;border-top:2px solid #d9d9d2;color:#aaa;font:600 calc(clamp(7px,.85vw,11px)*var(--monitor-text-scale,1)*var(--watermark-scale,1)) var(--display);text-align:center;overflow:hidden;overflow-wrap:anywhere;box-sizing:border-box}
+    .monitor-brand.watermark-top{top:0;bottom:auto;border-top:0;border-bottom:2px solid #d9d9d2}
+    .monitor-brand.watermark-left{justify-content:flex-start;text-align:left}
+    .monitor-brand.watermark-right{justify-content:flex-end;text-align:right}
+    .monitor-brand.watermark-text-only{justify-content:center;text-align:center}
+    .monitor-brand.watermark-with-logo{justify-content:flex-start;text-align:left}
+    .monitor-brand img{max-width:55%;max-height:34px;object-fit:contain;transform:scale(var(--watermark-scale,1))}
+    .monitor-brand-text{white-space:pre-line;overflow-wrap:anywhere}
+    .monitor-text-selectable{cursor:pointer;outline:1px dashed transparent;outline-offset:2px;transition:outline-color .12s}
+    .monitor-text-selectable:hover{outline-color:#f2c94c}
+    .monitor-text-selected{outline:1px solid #f2c94c!important;outline-offset:2px}
+    #monitorFrame.exporting .monitor-text-selected,#monitorFrame.exporting .monitor-line-selected{outline:0!important;box-shadow:none!important}
+    #monitorFrame.exporting .monitor-line-handle,#monitorFrame.exporting .monitor-resize-handle{display:none!important}
+    .monitor-line-handle{position:absolute;left:0;right:0;z-index:15;height:8px;transform:translateY(-50%);border:0;padding:0;background:transparent;cursor:row-resize;touch-action:none}
+    .monitor-line-handle:hover,.monitor-line-handle:focus-visible{background:#f2c94c55}
+    .monitor-line-handle[data-monitor-divider="song"]{top:var(--monitor-song-height,18%)}
+    .monitor-line-handle[data-monitor-divider="meter"]{top:calc(var(--monitor-song-height,18%) + var(--monitor-meter-height,10%))}
+    .monitor-line-handle[data-monitor-divider="clock"]{top:calc(var(--monitor-song-height,18%) + var(--monitor-meter-height,10%) + var(--monitor-clock-height,15%))}
+    .monitor-line-handle[data-monitor-divider="counts"]{top:calc(var(--monitor-song-height,18%) + var(--monitor-meter-height,10%) + var(--monitor-clock-height,15%) + var(--monitor-counts-height,16%))}
+    .monitor-line-handle[data-monitor-divider="watermark"]{top:calc(100% - var(--monitor-watermark-height,12%))}
+    .monitor-line-selectable{cursor:pointer}
+    .monitor-line-selected{box-shadow:0 0 0 1px #f2c94c!important}
+    .preview-meta{display:flex;justify-content:space-between;gap:10px;padding:8px 13px;border-top:1px solid var(--line);color:var(--muted);font-size:10px}
+    .preview-meta strong{color:#c8c9c1;font-weight:500}.selection{color:var(--lime)!important}
+
+    .side-tools{display:grid;gap:10px}.mini-card{padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+    .mini-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.mini-head strong{font-size:10px}.mini-head small{color:var(--muted);font:9px var(--mono)}
+    .track-mini{display:flex;align-items:center;gap:9px}.art{width:30px;height:30px;display:grid;place-items:center;border-radius:5px;background:#28301d;color:var(--lime)}
+    .track-mini strong{display:block;overflow:hidden;font-size:10px;text-overflow:ellipsis;white-space:nowrap}.track-mini small{display:block;margin-top:2px;color:var(--muted);font-size:9px}
+    .mini-stats{display:grid;grid-template-columns:1fr 1fr;gap:7px}.stat{padding:9px;border:1px solid var(--line);border-radius:5px;background:#12130f}
+    .stat small{display:block;color:var(--muted);font:8px var(--mono);letter-spacing:.06em}.stat b{display:block;margin-top:4px;color:var(--blue);font:500 17px var(--mono)}
+    .mini-cues{display:grid;gap:6px}.mini-cue{display:grid;grid-template-columns:20px 1fr;gap:6px;align-items:center;font-size:9px}
+    .mini-cue i{width:19px;height:19px;display:grid;place-items:center;border-radius:4px;background:#30202e;color:var(--pink);font:10px var(--mono);font-style:normal}
+    .mini-cue span{overflow:hidden;color:#ccc;text-overflow:ellipsis;white-space:nowrap}
+    .add-mini{width:100%;margin-top:8px;border-style:dashed}
+
+    .timeline-panel{margin-top:12px}.timeline-controls{display:flex;align-items:center;gap:7px}.time-readout{color:#cfd0c8;font:10px var(--mono);font-variant-numeric:tabular-nums}
+    .timeline-viewport{overflow:auto;position:relative;max-height:430px;scrollbar-color:#4b4d43 #171815}
+    .timeline-inner{position:relative;padding:0 0 10px}.ruler-row,.timeline-track{display:grid;grid-template-columns:112px max-content;min-height:39px}
+    .ruler-label,.track-label{position:sticky;left:0;z-index:4;display:flex;align-items:center;gap:7px;padding:0 10px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:#171815;color:var(--muted);font:9px var(--mono);text-transform:uppercase}
+    .track-label .track-dot{width:6px;height:6px;border-radius:50%;background:var(--lime)}.timeline-track[data-kind^="cue"] .track-dot{background:var(--pink)}
+    .timeline-track[data-kind="move"] .track-dot{background:var(--green)}.timeline-track[data-kind="tempo"] .track-dot{background:var(--orange)}
+    .timeline-track[data-kind="meter"] .track-dot{background:var(--blue)}.timeline-track[data-kind="section"] .track-dot{background:#d5d95e}
+    .ruler-body,.track-body{position:relative;border-bottom:1px solid var(--line);background:#11120f}
+    .ruler-body{height:37px}.track-body{height:39px;cursor:crosshair}
+    .bar-line{position:absolute;top:0;bottom:0;border-left:1px solid #55574f}.bar-label{position:absolute;top:4px;left:4px;color:#a6a79e;font:9px var(--mono);white-space:nowrap}
+    .beat-line{position:absolute;top:0;bottom:0;border-left:1px solid #34362f}.beat-label{position:absolute;top:22px;left:3px;color:#64655e;font:7px var(--mono)}
+    .clip{position:absolute;top:6px;z-index:2;min-width:25px;height:26px;display:flex;align-items:center;gap:4px;overflow:hidden;padding:0 6px;border:1px solid #694d67;border-radius:4px;background:#342337;color:#efc0e8;font-size:9px;white-space:nowrap;cursor:pointer}
+    .clip:hover{z-index:3;filter:brightness(1.28)}.clip.move{border-color:#426b51;background:#1d3024;color:#afe3bd}.clip.tempo{border-color:#786144;background:#342a1d;color:#e9c99d}.clip.meter{border-color:#4d6574;background:#1f2930;color:#bad7e9}
+    .clip.section{top:7px;height:24px;border-color:#747348;background:#37351d;color:#e2e590}.clip.audio{top:4px;height:30px;min-width:100%;padding:0;border:0;background:repeating-linear-gradient(90deg,transparent 0 3px,#596746 3px 5px,transparent 5px 8px),linear-gradient(#252c1b,#252c1b);opacity:.85}
+    .playhead{position:absolute;z-index:5;top:0;bottom:10px;width:1px;background:#f3eece;box-shadow:0 0 5px #f3eece;pointer-events:none}
+    .playhead:before{content:"";position:absolute;top:0;left:-4px;width:9px;height:9px;background:var(--lime);clip-path:polygon(0 0,100% 0,50% 100%)}
+    .timeline-help{padding:8px 12px;color:var(--dim);font-size:9px}
+    .toast{position:fixed;right:20px;bottom:20px;z-index:50;max-width:350px;padding:11px 14px;border:1px solid #56584d;border-radius:7px;background:#20211d;color:var(--text);font-size:11px;box-shadow:0 10px 35px #0008;opacity:0;transform:translateY(8px);pointer-events:none;transition:.18s}
+    .toast.show{opacity:1;transform:translateY(0)}
+    dialog{width:min(560px,calc(100vw - 28px));max-height:88vh;overflow:auto;padding:20px;border:1px solid var(--line);border-radius:10px;background:#171815;color:var(--text);box-shadow:0 24px 80px #000b}
+    dialog::backdrop{background:#050605ba;backdrop-filter:blur(4px)}.dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:15px}
+    .dialog-head h2{margin:0;font:700 18px var(--display);letter-spacing:-.4px}.dialog-head p{margin:5px 0 0;color:var(--muted);font-size:11px}
+    .dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}.dialog-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .field label{display:block;margin-bottom:5px;color:var(--muted);font:9px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+    .field input,.field select{width:100%;height:34px;padding:0 9px;border:1px solid var(--line);border-radius:5px;background:#10110f;color:var(--text);font-size:11px}
+    .field input::placeholder{color:#65665f}.field .wide{grid-column:1/-1}.inline-field{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:10px}
+    .inline-field input[type=checkbox]{accent-color:var(--lime)}.list{display:grid;gap:6px;margin-top:9px}.list-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid var(--line);border-radius:5px;background:#12130f}
+    .list-row .row-copy{flex:1;min-width:0}.row-copy strong{display:block;overflow:hidden;font-size:10px;text-overflow:ellipsis;white-space:nowrap}.row-copy small{color:var(--muted);font:9px var(--mono)}
+    .row-empty{padding:9px;color:var(--muted);font-size:10px}.subhead{display:flex;align-items:center;justify-content:space-between;margin:16px 0 7px;padding-top:12px;border-top:1px solid var(--line)}
+    .subhead strong{font-size:10px}.member-form{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:7px;align-items:end}
+    .member-form .field input,.member-form .field select{height:32px}.member-list{max-height:180px;overflow:auto}.member-row{display:flex;align-items:center;gap:7px;padding:6px;border-bottom:1px solid var(--soft)}
+    .member-row .row-copy{flex:1;min-width:0}.member-row select{height:27px;padding:0 5px;border:1px solid var(--line);border-radius:4px;background:#10110f;color:var(--text);font-size:9px}
+    .danger-text{color:#ff9a8b}.check-line{display:flex;align-items:center;justify-content:space-between;padding:8px 0;color:#c5c6be;font-size:10px}
+    .check-line input{accent-color:var(--lime)}    .quality-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.quality{padding:12px;border:1px solid var(--line);border-radius:8px;background:#11130f;cursor:pointer;transition:border-color .15s,background .15s}.quality:hover{border-color:#747a57}.quality:has(input:checked){border-color:#f2c94c;background:#292415;box-shadow:0 0 0 1px #f2c94c24}
+    .quality strong{display:block;margin-top:5px;font:11px var(--mono)}.quality small{color:var(--muted);font-size:9px}.hint{margin:9px 0 0;color:var(--dim);font-size:9px;line-height:1.5}
+    .hidden{display:none!important}.file-input{display:none}
+    @media(max-width:1100px){.shell{padding-right:20px;padding-left:20px}.editor-layout{grid-template-columns:minmax(0,1fr) 215px}.monitor-main{padding-left:7px}.monitor-lane{padding:0 3px}.monitor-song{font-size:10px}}
+    @media(max-width:800px){.shell{padding:0 12px 24px}.editor-layout{grid-template-columns:minmax(0,1fr)}.side-tools{grid-template-columns:repeat(3,minmax(0,1fr))}.save-state{display:none}.topbar{gap:10px}.intro{align-items:flex-start;flex-direction:column}.toolstrip{overflow:auto;flex-wrap:nowrap}.tool-btn{flex:0 0 auto}.monitor-frame{min-height:260px;aspect-ratio:4/3}.monitor-side{border-left-width:1px}.monitor-main{grid-template-rows:minmax(0,1fr) 18%}.monitor-lane h3{font-size:8px}.cast-card .name{font-size:8px}.cast-card .role{font-size:6px}}
+    @media(max-width:520px){.topbar{height:auto;min-height:68px;flex-wrap:wrap;gap:8px;padding:10px 0}.topbar .divider,.topbar .spacer{display:none}.topbar #exportOpen{margin-left:auto}.project-select{width:140px;max-width:145px;min-width:95px}.brand-name{font-size:13px}.topbar .btn{padding:0 7px}.side-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.side-tools .mini-card:last-child{grid-column:1/-1}.timeline-panel>.panel-head{flex-wrap:wrap}.timeline-controls{flex-wrap:wrap;justify-content:flex-end}.monitor-frame{min-height:250px;aspect-ratio:1/1}.monitor-frame{grid-template-columns:minmax(0,1fr) 23%}.monitor-main{padding:7px 0 0 5px}.monitor-lane{padding:0 2px}.monitor-cast{grid-template-columns:1fr}.monitor-lane h3{font-size:7px}.cast-card{padding:1px}.cast-card .name{font-size:7px}.cast-card .role{font-size:5px}.monitor-song{font-size:8px}.monitor-clock strong{font-size:18px}.monitor-counts strong{font-size:14px}.monitor-cue-box{padding:4px}.monitor-lyrics{padding:5px}.member-form{grid-template-columns:1fr 1fr}.member-form .field:first-child{grid-column:1/-1}.dialog-grid{grid-template-columns:1fr 1fr}.intro h1{font-size:20px}}
+    html,body{width:100%;height:100%;overflow:hidden}
+    .shell{width:100%;height:100vh;height:100dvh;max-width:none;margin:0;padding:0;display:flex;flex-direction:column;overflow:hidden}
+    .topbar{height:56px;min-height:56px;flex:0 0 56px;padding:0 18px;gap:14px}
+    .top-menu{display:flex;align-items:center;gap:2px}
+    .top-menu details{position:relative}
+    .top-menu summary{list-style:none;min-height:32px;display:flex;align-items:center;padding:0 9px;border-radius:5px;color:#d6d7d0;font-size:11px;font-weight:600;cursor:pointer}
+    .top-menu summary::-webkit-details-marker{display:none}
+    .top-menu summary:hover,.top-menu details[open] summary{background:#27291f;color:var(--text)}
+    .menu-popover{position:absolute;top:36px;left:0;z-index:80;width:190px;padding:6px;border:1px solid var(--line);border-radius:8px;background:#171916;box-shadow:0 16px 38px #0009}
+    .menu-popover button{width:100%;display:flex;align-items:center;justify-content:space-between;padding:8px 9px;border:0;border-radius:5px;background:transparent;color:#d6d7d0;font-size:11px;text-align:left;cursor:pointer}
+    .menu-popover button:hover{background:#292b23;color:var(--text)}
+    .account-button{display:flex;align-items:center;gap:7px;padding:0 10px}
+    .account-dot{width:7px;height:7px;border-radius:50%;background:#777}
+    .account-dot.signed-in{background:var(--lime)}
+    .account-dialog-grid{display:grid;gap:12px}
+    .account-project-list{display:grid;gap:6px;max-height:220px;overflow:auto}
+    .account-project-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border:1px solid var(--line);border-radius:7px;background:#11130f}
+    .account-project-row span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .landing-auth-gate{max-width:520px;margin:15vh auto 0;padding:28px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(145deg,#1d1f19,#12140f);text-align:center}
+    .landing-auth-gate h1{margin:10px 0 8px;font:700 clamp(28px,4vw,42px)/1.1 var(--display)}
+    .landing-auth-gate p{max-width:420px;margin:0 auto 22px;color:var(--muted);font-size:13px}
+    .landing-auth-gate .btn{min-height:42px;padding:0 18px}
+    .landing-auth-gate .auth-kicker{color:var(--lime);font:500 10px var(--mono);letter-spacing:.14em;text-transform:uppercase}
+    .topbar #projectHeading{margin:0;max-width:30vw;overflow:hidden;font:600 14px var(--display);text-overflow:ellipsis;white-space:nowrap}
+    .topbar .project-select{width:190px;min-width:130px}
+    .editor-main{flex:1;min-height:0;padding:10px 14px 12px;overflow:hidden;display:grid;grid-template-columns:minmax(190px,220px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(222px,29vh);gap:10px}
+    .intro,.toolstrip{display:none}
+    .editor-layout{display:contents}
+    .preview-panel{grid-column:2;grid-row:1;min-height:0;display:flex;flex-direction:column}
+    .side-tools{grid-column:1;grid-row:1 / span 2;min-height:0;display:flex;flex-direction:column;gap:9px;overflow:auto;padding:0 2px 0 0}
+    .sidebar-project{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+    .sidebar-project .art{width:28px;height:28px}
+    .sidebar-project-copy{min-width:0}
+    .sidebar-project-copy strong,.sidebar-project-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .sidebar-project-copy strong{font-size:11px}.sidebar-project-copy small{margin-top:2px;color:var(--muted);font-size:9px}
+    .tool-nav{display:grid;gap:5px}
+    .tool-nav-button{width:100%;min-height:38px;display:flex;align-items:center;gap:10px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:#d8d9d1;text-align:left;font-size:11px;font-weight:600;cursor:pointer}
+    .tool-nav-button:hover,.tool-nav-button:focus-visible{border-color:#64655c;background:var(--raised);color:var(--text)}
+    .tool-nav-button span{width:23px;color:var(--lime);font:500 13px var(--mono);text-align:center}
+    .mini-head{margin-bottom:8px}
+    .control-stack{display:grid;gap:6px;margin-top:8px}
+    .add-mini{width:100%;margin-top:0}
+    .timeline-panel{grid-column:2;grid-row:2;min-height:0;margin:0;display:flex;flex-direction:column}
+    .panel-head{min-height:40px;padding:0 12px}
+    .panel-title{font-size:12px}
+    .monitor-wrap{flex:1;min-height:0;display:grid;place-items:center;padding:8px;overflow:hidden}
+    .monitor-frame{aspect-ratio:16/9;max-width:100%;max-height:100%;min-height:0}
+    .monitor-side{overflow:hidden}
+    .monitor-cues{grid-row:5;min-height:0;display:grid;grid-template-rows:repeat(2,minmax(0,1fr));margin:0}
+    .monitor-cue-box{min-height:0;display:flex;flex-direction:column;justify-content:flex-start;gap:2px;padding:4px 7px;border-top:1px solid #d9d9d2;text-align:left;overflow:hidden}
+    .monitor-cue-box h4{margin:0;color:var(--orange);font:600 clamp(8px,.72vw,10px)/1.2 var(--mono);letter-spacing:.04em;overflow-wrap:anywhere;white-space:normal}
+    .monitor-cue-title{overflow:hidden;color:#f0e2d0;font:600 clamp(9px,.86vw,12px)/1.2 var(--sans);overflow-wrap:anywhere;white-space:normal}
+    .monitor-cue-details{overflow:hidden;color:#c1c1b9;font:400 clamp(8px,.72vw,10px)/1.25 var(--sans);overflow-wrap:anywhere;white-space:normal}
+    .monitor-cue-expiry{color:var(--lime);font:500 clamp(8px,.7vw,9px)/1.2 var(--mono);overflow-wrap:anywhere;white-space:normal}
+    .monitor-cue-empty{color:#888980;font:400 clamp(8px,.7vw,9px)/1.2 var(--sans);overflow-wrap:anywhere;white-space:normal}
+    .monitor-cue-card{display:grid;gap:3px;animation:cue-enter .24s cubic-bezier(.2,.8,.2,1) both}
+    .monitor-cue-card.cue-exit{animation:cue-exit .2s ease-in both}
+    .monitor-cue-progress{height:3px;overflow:hidden;border-radius:4px;background:#393b3e}
+    .monitor-cue-progress i{display:block;width:100%;height:100%;border-radius:inherit;background:var(--lime);transform-origin:left center}
+    @keyframes cue-enter{from{opacity:0;transform:translateX(7px)}to{opacity:1;transform:translateX(0)}}
+    @keyframes cue-exit{to{opacity:0;transform:translateX(7px)}}
+    .preview-meta{min-height:32px;padding:6px 12px;font-size:11px}
+    .timeline-panel>.panel-head{flex:0 0 40px;min-height:40px}
+    .timeline-panel>.panel-head{justify-content:flex-end}
+    .timeline-controls{gap:6px}
+    .transport-btn{width:30px;min-width:30px;height:29px;min-height:29px;padding:0;font:500 14px var(--mono)}
+    .transport-btn.play{width:36px;min-width:36px;height:34px;min-height:34px;border-color:var(--lime);background:var(--lime);color:#17190f;font-size:16px}
+    .time-readout{min-width:92px;text-align:center;font-size:11px}
+    .zoom-readout{min-width:66px;color:var(--muted);font:9px var(--mono);text-align:center}
+    .timeline-viewport{flex:1 1 auto;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain}
+    .timeline-inner{flex:0 0 auto;min-height:0;display:flex;flex-direction:column;padding-bottom:0}
+    #timelineTracks{flex:1;display:flex;flex-direction:column}
+    .timeline-track{flex:1}
+    .ruler-row,.timeline-track{min-height:21px}
+    .ruler-label,.track-label{font-size:9px}
+    .ruler-body{height:21px}
+    .track-body{height:21px}
+    .bar-label{top:1px}
+    .beat-line{top:0}
+    .beat-label{top:13px}
+    .clip{top:2px;height:16px;padding:0 4px;font-size:8px}
+    .clip.section{top:2px;height:16px}
+    .timeline-help{display:block;flex:0 0 19px;padding:2px 12px;color:var(--muted);font-size:9px}
+    .ruler-body{cursor:ew-resize;touch-action:none}
+    .clip.audio{top:2px;height:16px;min-width:4px;padding:0 5px;border:1px solid #596746;border-radius:4px;background:repeating-linear-gradient(90deg,transparent 0 3px,#596746 3px 5px,transparent 5px 8px),linear-gradient(#252c1b,#252c1b);color:#c9ef74;opacity:.95;cursor:grab;touch-action:none;user-select:none}
+    .clip.audio:active{cursor:grabbing}
+    .audio-offset-label{position:absolute;top:3px;z-index:3;color:#e3e8d4;font:8px var(--mono);pointer-events:none}
+    #monitorFrame{--monitor-text-scale:.85}
+    #monitorFrame .monitor-lane h3{font-size:calc(clamp(8px,1vw,13px)*var(--monitor-text-scale))}
+    #monitorFrame .cast-card .name{font-size:calc(clamp(7px,.92vw,12px)*var(--monitor-text-scale))}
+    #monitorFrame .cast-card .role{font-size:calc(clamp(6px,.64vw,9px)*var(--monitor-text-scale))}
+    #monitorFrame .monitor-lyrics strong{font-size:calc(clamp(8px,1vw,13px)*var(--monitor-text-scale))}
+    #monitorFrame .monitor-lyrics small{font-size:calc(clamp(6px,.65vw,9px)*var(--monitor-text-scale))}
+    #monitorFrame .monitor-song{overflow:hidden;font-size:calc(clamp(8px,1.35vw,16px)*var(--monitor-text-scale));overflow-wrap:anywhere;white-space:normal}
+    #monitorFrame .monitor-meter{font-size:calc(clamp(8px,1.15vw,15px)*var(--monitor-text-scale))}
+    #monitorFrame .monitor-clock strong{overflow:hidden;font-size:calc(clamp(12px,2.4vw,25px)*var(--monitor-text-scale));font-variant-numeric:tabular-nums;overflow-wrap:anywhere;white-space:normal}
+    #monitorFrame .monitor-counts small{font-size:calc(clamp(6px,.7vw,9px)*var(--monitor-text-scale))}
+    #monitorFrame .monitor-counts strong{overflow:hidden;font-size:calc(clamp(10px,1.6vw,20px)*var(--monitor-text-scale));overflow-wrap:anywhere;white-space:normal}
+    #monitorFrame .monitor-counts .section-num strong{font-size:calc(clamp(9px,1vw,13px)*var(--monitor-text-scale));overflow-wrap:anywhere;white-space:normal}
+    #monitorFrame .monitor-cue-box h4{font-size:calc(clamp(7px,.8vw,10px)*var(--monitor-text-scale))}
+    #monitorFrame .monitor-cue-title{font-size:calc(clamp(8px,.86vw,12px)*var(--monitor-text-scale))}
+    #monitorFrame .monitor-cue-details,#monitorFrame .monitor-cue-expiry,#monitorFrame .monitor-cue-empty{font-size:calc(clamp(7px,.7vw,10px)*var(--monitor-text-scale))}
+    .export-range{margin-top:10px}
+    .export-preview-card{display:grid;gap:5px;margin:10px 0;padding:13px;border:1px solid var(--line);border-radius:9px;background:linear-gradient(135deg,#171a15,#0c0d0b)}
+    .export-preview-card span{color:var(--lime);font:9px var(--mono);letter-spacing:.12em}
+    .export-preview-card strong{font:600 15px var(--display)}
+    .export-preview-card small{color:var(--muted);font:10px var(--mono)}
+    dialog#exportDialog{width:min(620px,calc(100vw - 28px))}
+    .landing-page{flex:1;min-height:0;overflow:auto;padding:clamp(22px,5vh,52px) clamp(18px,6vw,88px)}
+    .landing-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;max-width:1200px;margin:0 auto 24px}
+    .landing-kicker{color:var(--lime);font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+    .landing-head h1{margin:7px 0 4px;font:700 clamp(25px,3vw,38px)/1.1 var(--display);letter-spacing:-.04em}
+    .landing-head p{margin:0;color:var(--muted);font-size:14px}
+    .project-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:14px;max-width:1200px;margin:auto}
+    .project-card{min-width:0;padding:17px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(145deg,#1d1f19,#151612);transition:border-color .15s,transform .15s}
+    .project-card:hover{border-color:#747a57;transform:translateY(-2px)}
+    .project-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .project-card-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:8px;background:#28301d;color:var(--lime);font-size:17px}
+    .project-card h2{margin:13px 0 5px;overflow:hidden;font:600 17px/1.3 var(--display);text-overflow:ellipsis;white-space:nowrap}
+    .project-card p{margin:0;color:var(--muted);font-size:12px}
+    .project-card .btn{width:100%;margin-top:16px}
+    .project-badge{padding:4px 7px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font:9px var(--mono)}
+    .landing-empty{grid-column:1/-1;padding:44px 18px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);text-align:center}
+    .cue-side-list{display:grid;gap:6px}
+    .cue-side-section{padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#12130f}
+    .cue-side-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;color:var(--text);font-size:11px;font-weight:600}
+    .cue-side-heading span{color:var(--muted);font:9px var(--mono);text-transform:uppercase}
+    .cue-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--soft)}
+    .cue-row .row-copy strong{font-size:12px}
+    .cue-row .row-copy small{font-size:10px}
+    .cue-row .cue-expiry{color:var(--lime);font:10px var(--mono);white-space:nowrap}
+    dialog#projectDialog,dialog#exportDialog{position:fixed;top:50%;left:50%;bottom:auto;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 28px));height:auto;max-height:88vh;margin:0}
+    .dialog-grid{gap:12px}
+    .field label{font-size:10px;letter-spacing:.04em}
+    .field input,.field select{height:38px;font-size:12px}
+    .list-row{padding:9px}
+    .row-copy strong{font-size:12px}
+    .row-copy small{font-size:10px}
+    .row-empty{font-size:12px}
+    .member-row{padding:8px}
+    .member-row .row-copy strong{font-size:12px}
+    .member-row .row-copy small{font-size:10px}
+    @media(max-width:1000px){.editor-main{grid-template-columns:200px minmax(0,1fr)}.topbar{gap:9px;padding:0 12px}.topbar .project-select{width:155px}.time-readout{min-width:82px}.zoom-readout{min-width:56px;font-size:8px}}
+    @media(max-width:700px){html,body{height:auto;min-height:100%;overflow:auto}.shell{height:auto;min-height:100vh;min-height:100dvh;overflow:visible}.topbar{height:auto;min-height:56px;flex-wrap:wrap;padding:9px 12px}.topbar #projectHeading{max-width:34vw}.topbar .project-select{min-width:95px;width:125px}.editor-main{overflow:visible;padding:10px;display:flex;flex-direction:column}.workspace-layout{height:auto;display:block}.side-tools{order:-1;display:flex;overflow:visible}.tool-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.preview-panel{order:0;min-height:430px;margin-bottom:0}.timeline-panel{order:1;height:280px}.timeline-panel>.panel-head{flex-wrap:wrap;height:auto;min-height:48px}.timeline-controls{flex-wrap:wrap;justify-content:flex-end}.landing-page{padding:24px 14px}.landing-head{align-items:flex-start;flex-direction:column}.project-grid{grid-template-columns:1fr}.monitor-wrap{padding:6px}.dialog-grid{grid-template-columns:1fr 1fr}}
+    @media(max-height:700px) and (min-width:701px){.editor-main{grid-template-rows:minmax(0,1fr) minmax(145px,24vh);padding-top:7px;padding-bottom:0}.side-tools{gap:6px}.tool-nav-button{min-height:32px}.monitor-wrap{padding:5px}.preview-meta{min-height:27px}.timeline-panel>.panel-head{min-height:36px;flex-basis:36px}.transport-btn{height:26px;min-height:26px}.timeline-controls{gap:4px}}
+    .topbar,.preview-panel,.panel,.mini-card,.sidebar-project,.tool-nav-button,.project-card{background-color:var(--panel)}
+    .tool-nav-button span,.monitor-cue-box h4,.monitor-cue-expiry{color:var(--lime)}
+    .monitor-cue-progress i{background:var(--lime)}
+    .timeline-track[data-kind="move"] .track-dot{background:#aab7a4}
+    .clip.move{border-color:#596b58;background:#222a22;color:#d0dfcb}
+    .art,.project-card-mark{background:#282518;color:var(--lime)}
+    .stat{background:#0b0d11}
+    .editor-main{grid-template-columns:68px 270px minmax(0,1fr);padding-bottom:0}
+    .editor-layout{display:contents}
+    .side-tools{grid-column:1;grid-row:1 / span 2;display:flex;flex-direction:column;align-items:stretch;gap:8px;min-height:0;height:100%;align-self:stretch;overflow:auto;padding:8px 5px;background:#0d0f12;border:1px solid var(--line);border-radius:8px}
+    .sidebar-project{width:100%;min-height:54px;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:5px}
+    .sidebar-project .art{width:22px;height:22px;font-size:18px}
+    .sidebar-project small,.tool-nav-button small{display:block;color:inherit;font-size:8px;line-height:1.1;text-align:center}
+    .tool-nav{display:grid;gap:5px}
+    .tool-nav-button{width:100%;min-height:58px;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:4px 2px;border-radius:6px;text-align:center;font-size:10px}
+    .tool-nav-button span{width:auto;min-height:18px;display:grid;place-items:center;font-size:18px}
+    .tool-nav-button[aria-pressed="true"]{border-color:var(--lime);background:#262317;color:var(--text)}
+    .component-inspector{grid-column:2;grid-row:1 / span 2;min-width:0;min-height:0;height:100%;align-self:stretch;display:flex;flex-direction:column;overflow:hidden}
+    .component-inspector.is-editing-event .component-inspector-head{display:none}
+    .component-inspector.is-editing-event .component-pane.is-selected{display:none}
+    .component-inspector-head{min-height:42px;display:flex;align-items:center;gap:9px;padding:0 12px;border-bottom:1px solid var(--line);color:var(--lime)}
+    .component-inspector-head span{font:600 14px var(--mono)}
+    .component-inspector-head h2{margin:0;color:var(--text);font:600 12px var(--display)}
+    .component-inspector-content{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+    dialog.component-pane[open]{position:static;inset:auto;display:none;width:auto;height:auto;max-height:none;overflow:visible;margin:0;padding:10px;border:0;border-radius:0;background:transparent;color:inherit;box-shadow:none}
+    dialog.component-pane.is-selected{display:block}
+    .component-pane .dialog-head{display:none}
+    .component-pane .dialog-grid{grid-template-columns:minmax(0,1fr)}
+    .component-pane .field input,.component-pane .field select{height:32px}
+    .component-pane .subhead{margin:12px 0 6px;padding-top:8px}
+    .component-pane .member-form{grid-template-columns:1fr 1fr}
+    .component-pane .member-form .field:first-child{grid-column:1/-1}
+    .component-pane .member-form .field:last-of-type{grid-column:1/-1}
+    .component-pane .member-list{max-height:170px}
+    .component-pane .cue-side-section{padding:6px}
+    .component-pane .cue-side-heading{align-items:flex-start;flex-direction:column;gap:5px;font-size:10px}
+    .component-pane .cue-side-heading .btn{width:100%}
+    .component-pane .cue-row{gap:4px}
+    .component-pane .cue-row .row-copy small{font-size:8px}
+    .component-pane .cue-row .btn{padding:0 5px}
+    .component-section{margin-bottom:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#11130f}
+    .component-section-title{margin:0 0 10px;color:var(--lime);font:600 10px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+    .preview-panel{grid-column:3;grid-row:1;min-width:0;min-height:0;display:flex;flex-direction:column;margin:0;border:0;border-radius:0;background:transparent}
+    .preview-workspace{flex:1;min-height:0;display:flex;align-items:stretch}
+    .monitor-wrap{flex:1;min-width:0;min-height:0;display:grid;place-items:center;padding:8px;overflow:hidden}
+    .monitor-frame{aspect-ratio:16/9;max-width:100%;max-height:100%;min-height:0;grid-template-columns:minmax(0,1fr) var(--monitor-side-width,19.2%)}
+    .monitor-main{position:relative;grid-template-rows:minmax(0,1fr) var(--monitor-lyrics-height,18%)}
+    .monitor-lanes{position:relative;grid-template-columns:var(--monitor-lane-first,33.333%) calc(var(--monitor-lane-second,66.666%) - var(--monitor-lane-first,33.333%)) minmax(0,1fr)}
+    .monitor-resize-handle{position:absolute;z-index:10;display:block;touch-action:none;border:0;padding:0;background:transparent;opacity:.5}
+    .monitor-resize-handle:hover,.monitor-resize-handle:focus-visible{background:var(--lime);opacity:.85}
+    .lane-divider-one,.lane-divider-two{top:0;bottom:0;width:8px;transform:translateX(-50%);cursor:col-resize}
+    .lane-divider-one{left:var(--monitor-lane-first,33.333%)}
+    .lane-divider-two{left:var(--monitor-lane-second,66.666%)}
+    .side-divider{top:0;bottom:0;left:calc(100% - var(--monitor-side-width,19.2%));width:8px;transform:translateX(-50%);cursor:col-resize}
+    .lyrics-divider{top:calc(100% - var(--monitor-lyrics-height,18%));left:0;right:0;height:8px;transform:translateY(-50%);cursor:row-resize}
+    .monitor-frame{--monitor-text-scale:.85;--monitor-font:var(--mono);--monitor-font-weight:500;--monitor-font-style:normal;--monitor-text-color:#eeeeee;--monitor-text-shadow:none}
+    #monitorFrame,#monitorFrame *{font-family:var(--monitor-font,var(--mono))!important;font-weight:var(--monitor-font-weight,500);font-style:var(--monitor-font-style,normal);text-shadow:var(--monitor-text-shadow,none)}
+    #monitorFrame.monitor-caps *{text-transform:uppercase!important}
+    #monitorFrame .monitor-lane h3,#monitorFrame .monitor-lyrics strong,#monitorFrame .monitor-lyrics small,#monitorFrame .monitor-song,#monitorFrame .monitor-meter,#monitorFrame .monitor-clock strong,#monitorFrame .monitor-counts strong,#monitorFrame .monitor-cue-title,#monitorFrame .monitor-cue-details{color:var(--monitor-text-color,#eeeeee)}
+    .preview-text-inspector{flex:0 0 214px;width:214px;min-width:0;overflow:auto;padding:12px;border-left:0;background:transparent}
+    .preview-inspector-head{display:grid;gap:3px;margin:0 0 12px}
+    .preview-inspector-head span{color:var(--lime);font:9px var(--mono);letter-spacing:.1em}
+    .preview-inspector-head strong{font:600 12px var(--display)}
+    .preview-text-inspector .field{margin-bottom:10px}
+    .preview-text-inspector .field label{margin-bottom:4px}
+    .preview-text-inspector input[type=color]{height:32px;padding:3px}
+    .preview-text-inspector input[type=range]{height:24px;padding:0;accent-color:var(--lime)}
+    .preview-text-inspector .inline-field{margin:7px 0;font-size:9px}
+    .preview-text-inspector .btn{width:100%;margin-top:7px}
+    .timeline-panel{grid-column:3;grid-row:2;min-height:0;margin:0;display:flex;flex-direction:column;justify-content:flex-end}
+    .timeline-panel>.panel-head{justify-content:flex-end}
+    .timeline-viewport{flex:1;min-height:0;max-height:none;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain}
+    .timeline-viewport{scrollbar-width:none}
+    .timeline-viewport::-webkit-scrollbar{display:none}
+    .timeline-navigator{position:static;z-index:20;flex:0 0 16px;width:100%;height:16px;display:flex;align-items:center;padding:0 8px;border-top:1px solid var(--line);background:#101216}
+    .timeline-navigator-track{position:relative;width:100%;height:6px;border-radius:6px;background:#090a0d}
+    .timeline-navigator-window{position:absolute;top:0;bottom:0;left:0;min-width:16px;border:1px solid #8a7430;border-radius:6px;background:#55461e}
+    .timeline-navigator-pan{position:absolute;inset:0 7px;border:0;padding:0;background:transparent;cursor:grab}
+    .timeline-navigator-pan:active{cursor:grabbing}
+    .timeline-navigator-handle{position:absolute;top:-4px;bottom:-4px;width:9px;border:1px solid #f2c94c;border-radius:4px;background:#f2c94c;cursor:ew-resize}
+    .timeline-navigator-handle.left{left:-3px}
+    .timeline-navigator-handle.right{right:-3px}
+    .timeline-navigator-handle:hover{filter:brightness(1.2)}
+    dialog.event-pane[open]{position:static;inset:auto;display:none;width:auto;height:auto;max-height:none;overflow:visible;margin:0;padding:10px;border:0;border-radius:0;background:transparent;color:inherit;box-shadow:none}
+    dialog.event-pane.is-selected{display:block}
+    .event-pane .dialog-head{display:flex}
+    .event-pane .dialog-head>div{display:block}
+    .event-pane .dialog-head>div p{display:none}
+    .event-pane .dialog-head .btn{width:auto}
+    .event-pane .dialog-actions{display:flex}
+    .watermark-editor{display:grid;gap:12px}
+    .watermark-preview{min-height:92px;display:grid;place-items:center;padding:14px;border:1px solid var(--line);border-radius:8px;background:#090a0d;text-align:center}
+    .watermark-preview img{max-width:100%;max-height:60px;object-fit:contain}
+    .watermark-preview-text{white-space:pre-line;color:var(--lime);font:600 12px/1.25 var(--display)}
+    .watermark-logo-row{display:flex;align-items:center;gap:8px}
+    .watermark-logo-row .btn{flex:1}
+    .watermark-format-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .watermark-format-grid .field{margin:0}
+    .event-pane .dialog-grid{grid-template-columns:minmax(0,1fr)}
+    .event-pane .field input,.event-pane .field select{height:32px}
+    .watermark-editor textarea{min-height:82px;padding:11px 12px;border:1px solid #4b4e45;border-radius:8px;background:#090b0d;color:#eee;font:12px/1.5 var(--mono);resize:vertical}
+    .watermark-editor textarea:focus-visible{border-color:var(--lime);outline:0;box-shadow:0 0 0 2px #f2c94c24}
+    .timeline-track[data-kind^="cue"] .track-dot{background:var(--lime)}
+    .clip.cue{border-color:#806b2a;background:#342b16;color:#f6dfa0}
+    .field input[type=color]{width:100%}
+    @media(max-width:1100px) and (min-width:701px){.editor-main{grid-template-columns:68px 270px minmax(0,1fr)}.preview-text-inspector{flex-basis:190px;width:190px}.component-inspector-content{font-size:11px}.tool-nav-button{min-height:58px}}
+    @media(max-width:850px) and (min-width:701px){.editor-main{grid-template-columns:64px 230px minmax(0,1fr);gap:7px;padding-left:9px;padding-right:9px}.preview-text-inspector{flex-basis:165px;width:165px;padding:8px}.component-inspector-head{padding:0 8px}.component-pane[open]{font-size:10px}.tool-nav-button{min-height:56px}}
+    @media(max-width:700px){html,body{height:auto;min-height:100%;overflow:auto}.shell{height:auto;min-height:100vh;min-height:100dvh;overflow:visible}.editor-main{height:auto;min-height:0;overflow:visible;padding:8px;display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:auto minmax(490px,auto) 280px}.editor-layout{display:contents}.side-tools{grid-column:1;grid-row:1;grid-row-end:2;height:auto;display:flex;overflow:visible;padding:5px}.component-inspector{grid-column:2;grid-row:1;max-height:300px}.preview-panel{grid-column:1/-1;grid-row:2;min-height:490px}.preview-workspace{flex-direction:column}.monitor-wrap{flex:0 0 230px;width:100%}.preview-text-inspector{width:100%;flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px;border-left:0;border-top:0}.preview-inspector-head{grid-column:1/-1}.preview-text-inspector .field{margin-bottom:2px}.preview-text-inspector .inline-field,.preview-text-inspector .btn{align-self:center}.timeline-panel{grid-column:1/-1;grid-row:3;height:280px}.tool-nav{grid-template-columns:1fr}.tool-nav-button{min-height:52px}.topbar{height:auto;min-height:56px;flex-wrap:wrap;padding:9px 12px}.topbar #projectHeading{max-width:34vw}.landing-head{align-items:flex-start;flex-direction:column}.project-grid{grid-template-columns:1fr}}
+  </style>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">cf</div><div class="brand-name">cueframe<span>.</span></div></div>
+      <button class="btn small hidden" id="homeButton" type="button">← Projects</button>
+      <h1 id="projectHeading">cueframe</h1>
+      <nav class="top-menu hidden" id="topMenu" aria-label="Application menu">
+        <details><summary>File</summary><div class="menu-popover">
+          <button data-menu-action="new" type="button">New project</button>
+          <button data-menu-action="rename" type="button">Rename project</button>
+          <button data-menu-action="save-as" type="button">Save as file</button>
+          <button data-menu-action="duplicate" type="button">Duplicate project</button>
+          <button data-menu-action="import" type="button">Import project</button>
+          <button data-menu-action="export" type="button">Export MP4</button>
+        </div></details>
+        <details><summary>Tools</summary><div class="menu-popover">
+          <button data-menu-action="audio" type="button">Audio &amp; playback</button>
+          <button data-menu-action="cues" type="button">Stage cues</button>
+          <button data-menu-action="cast" type="button">Cast &amp; movement</button>
+          <button data-menu-action="tempo" type="button">Tempo</button>
+          <button data-menu-action="meter" type="button">Meter</button>
+          <button data-menu-action="sections" type="button">Sections</button>
+        </div></details>
+        <details><summary>Help</summary><div class="menu-popover">
+          <button data-menu-action="help" type="button">Keyboard shortcuts</button>
+        </div></details>
+      </nav>
+      <div class="spacer"></div>
+      <div class="save-state"><i></i><span id="saveLabel">Saved on this device</span></div>
+      <button class="btn account-button" id="accountOpen" type="button"><i class="account-dot" id="accountDot"></i><span id="accountButtonLabel">Sign in</span></button>
+      <button class="btn primary hidden" id="exportOpen" type="button">Export MP4</button>
+    </header>
+
+    <section id="landingPage" class="landing-page hidden">
+      <div class="landing-auth-gate" id="landingAuthGate">
+        <div class="auth-kicker">Cueframe account</div>
+        <h1>Sign in to view your projects</h1>
+        <p>Use your Gmail account to access and save Cueframe projects to Google Drive.</p>
+        <button class="btn primary" id="landingSignIn" type="button">Sign in with Google</button>
+      </div>
+      <div id="landingProjectArea" class="hidden">
+        <div class="landing-head">
+          <div><div class="landing-kicker">Cueframe · Stage manager</div><h1>Your projects</h1><p>Choose a production to open its cue sheet and video timeline.</p></div>
+          <button class="btn primary" id="landingNewProject" type="button">+ Create project</button>
+        </div>
+        <div id="projectCards" class="project-grid"></div>
+      </div>
+    </section>
+
+    <main id="editorMain" class="editor-main hidden">
+      <section class="editor-layout">
+        <aside class="side-tools" aria-label="Project tools">
+          <button class="tool-nav-button sidebar-project" data-dialog="audioDialog" type="button" aria-label="Audio, lyrics and playback" title="Audio, lyrics and playback"><span class="art">♫</span><small>Audio</small></button>
+          <nav class="tool-nav" aria-label="Components">
+            <button class="tool-nav-button" data-dialog="cuesDialog" type="button" title="Cues"><span>↗</span><small>Cues</small></button>
+            <button class="tool-nav-button" data-dialog="castDialog" type="button" title="Cast and movement"><span>♟</span><small>Cast</small></button>
+            <button class="tool-nav-button" data-dialog="tempoDialog" type="button" title="Tempo"><span>♩</span><small>Tempo</small></button>
+            <button class="tool-nav-button" data-dialog="meterDialog" type="button" title="Meter"><span id="meterNavValue">4/4</span><small>Meter</small></button>
+            <button class="tool-nav-button" data-dialog="sectionsDialog" type="button" title="Sections"><span>▤</span><small>Sections</small></button>
+            <button class="tool-nav-button" data-dialog="watermarkDialog" type="button" title="Watermark"><span>◎</span><small>Watermark</small></button>
+          </nav>
+        </aside>
+
+        <aside class="component-inspector panel" id="componentInspector" aria-label="Component settings">
+          <div class="component-inspector-head"><span id="componentInspectorIcon">↗</span><h2 id="componentInspectorTitle">Cues</h2></div>
+          <div class="component-inspector-content" id="componentInspectorContent"></div>
+        </aside>
+
+        <section class="preview-panel">
+          <div class="preview-workspace">
+            <div class="monitor-wrap" id="monitorWrap">
+              <div class="monitor-frame" id="monitorFrame">
+                <div class="monitor-main" id="monitorMain">
+                  <div class="monitor-lanes" id="monitorLanes">
+                    <section class="monitor-lane" data-lane="left"><h3>LEFT SIDE</h3><div class="monitor-cast" id="lane-left"></div></section>
+                    <section class="monitor-lane" data-lane="on"><h3>ON STAGE</h3><div class="monitor-cast" id="lane-on"></div></section>
+                    <section class="monitor-lane" data-lane="right"><h3>RIGHT SIDE</h3><div class="monitor-cast" id="lane-right"></div></section>
+                    <button class="monitor-resize-handle lane-divider-one" data-monitor-divider="lane1" type="button" role="separator" aria-label="Move first stage divider" title="Drag to resize stage regions"></button>
+                    <button class="monitor-resize-handle lane-divider-two" data-monitor-divider="lane2" type="button" role="separator" aria-label="Move second stage divider" title="Drag to resize stage regions"></button>
+                  </div>
+                  <div class="monitor-lyrics"><strong id="lyricNow">Lyrics preview</strong><small id="lyricNext"></small></div>
+                  <button class="monitor-resize-handle lyrics-divider" data-monitor-divider="lyrics" type="button" role="separator" aria-label="Move lyrics divider" title="Drag to resize lyrics area"></button>
+                </div>
+                <aside class="monitor-side">
+                  <div class="monitor-song" id="monitorSong">BARA DALAM AKSARA</div>
+                  <div class="monitor-meter" id="monitorTempo">77 BPM · 4/4</div>
+                  <div class="monitor-clock"><small>TIME</small><strong id="monitorTime">0:00.0</strong></div>
+                  <div class="monitor-counts"><div><small>MEAS · BEAT</small><strong id="monitorBeat">1 | 1</strong></div><div class="section-num"><small>SECTION</small><strong id="monitorSection">1</strong></div></div>
+                  <div class="monitor-cues">
+                    <section class="monitor-cue-box" data-side="L"><h4>LEFT STAGE MANAGER</h4><div id="monitorCueLeft"></div></section>
+                    <section class="monitor-cue-box" data-side="R"><h4>RIGHT STAGE MANAGER</h4><div id="monitorCueRight"></div></section>
+                  </div>
+                  <div class="monitor-brand" id="monitorBrand">CUEFRAME<br>STAGE MANAGER</div>
+                  <button class="monitor-line-handle" data-monitor-divider="song" type="button" aria-label="Move track title divider"></button>
+                  <button class="monitor-line-handle" data-monitor-divider="meter" type="button" aria-label="Move tempo divider"></button>
+                  <button class="monitor-line-handle" data-monitor-divider="clock" type="button" aria-label="Move timer divider"></button>
+                  <button class="monitor-line-handle" data-monitor-divider="counts" type="button" aria-label="Move measure divider"></button>
+                  <button class="monitor-line-handle" data-monitor-divider="watermark" type="button" aria-label="Move watermark divider"></button>
+                </aside>
+                <button class="monitor-resize-handle side-divider" data-monitor-divider="side" type="button" role="separator" aria-label="Move information panel divider" title="Drag to resize the monitor panel"></button>
+              </div>
+            </div>
+            <aside class="preview-text-inspector" aria-label="Preview text properties">
+              <div class="preview-inspector-head"><span>TEXT</span><strong>Appearance</strong></div>
+              <div class="field"><label for="previewTarget">Text element</label><select id="previewTarget"></select></div>
+              <div class="field"><label for="previewFont">Font</label><select id="previewFont"><option value="Inconsolata">Inconsolata</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Verdana">Verdana</option><option value="Courier New">Courier New</option></select></div>
+              <div class="field"><label for="monitorTextSize">Size · <output id="monitorTextSizeValue">85%</output></label><input id="monitorTextSize" type="range" min="60" max="150" step="5" value="85"></div>
+              <div class="field"><label for="previewTextColor">Text color</label><input id="previewTextColor" type="color" value="#eeeeee"></div>
+              <div class="field"><label for="previewWeight">Weight</label><select id="previewWeight"><option value="400">Regular</option><option value="500" selected>Medium</option><option value="600">Semibold</option><option value="700">Bold</option></select></div>
+              <div class="field"><label for="previewStyle">Style</label><select id="previewStyle"><option value="normal">Normal</option><option value="italic">Italic</option></select></div>
+              <label class="inline-field"><input id="previewCaps" type="checkbox"> Uppercase all text</label>
+              <label class="inline-field"><input id="previewGlow" type="checkbox"> Text glow</label>
+              <button class="btn small" id="resetTextSize" type="button">Reset selected text</button>
+            </aside>
+          </div>
+        </section>
+
+      </section>
+
+      <section class="panel timeline-panel">
+        <div class="timeline-viewport" id="timelineViewport">
+          <div class="timeline-inner" id="timelineInner">
+            <div class="ruler-row"><div class="ruler-label">MEASURE / BEAT</div><div class="ruler-body" id="rulerBody"></div></div>
+            <div id="timelineTracks"></div>
+            <div class="playhead" id="playhead"></div>
+          </div>
+        </div>
+        <div class="timeline-navigator" id="timelineNavigator" aria-label="Timeline zoom and scroll">
+          <div class="timeline-navigator-track" id="timelineNavigatorTrack">
+            <div class="timeline-navigator-window" id="timelineNavigatorWindow">
+              <button class="timeline-navigator-pan" data-navigator-mode="pan" type="button" aria-label="Pan timeline"></button>
+              <button class="timeline-navigator-handle left" data-navigator-mode="left" type="button" aria-label="Resize timeline start"></button>
+              <button class="timeline-navigator-handle right" data-navigator-mode="right" type="button" aria-label="Resize timeline end"></button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <audio id="audioPlayer" preload="metadata"></audio>
+  <input class="file-input" id="audioFile" type="file" accept="audio/*">
+  <input class="file-input" id="ttmlFile" type="file" accept=".ttml,.xml,application/ttml+xml,application/xml">
+  <input class="file-input" id="projectFile" type="file" accept=".json,application/json">
+
+  <dialog id="audioDialog">
+    <div class="dialog-head"><div><h2>Audio &amp; lyrics</h2></div><button class="btn small" data-close="audioDialog" type="button">Close</button></div>
+    <section class="component-section">
+      <h3 class="component-section-title">Audio &amp; lyrics</h3>
+      <div class="dialog-grid">
+        <div class="field" style="grid-column:1/-1"><label for="trackTitle">Track title</label><input id="trackTitle" value=""></div>
+        <button class="btn" id="audioChoose" type="button">Choose sound file</button><button class="btn" id="ttmlChoose" type="button">Upload TTML lyrics</button>
+      </div>
+      <p class="hint" id="audioFileLabel">Drag its timeline clip to align the audio with the measure count.</p>
+    </section>
+    <section class="component-section">
+      <h3 class="component-section-title">Playback</h3>
+      <div class="field"><label for="volumeInput">Output volume</label><input id="volumeInput" type="range" min="0" max="1" step=".01" value=".8"></div>
+      <label class="check-line"><span>Loop playback</span><input id="loopInput" type="checkbox"></label>
+      <label class="check-line"><span>Follow timeline playhead while playing</span><input id="followInput" type="checkbox" checked></label>
+      <p class="hint">Press Space to play or pause; use the arrow keys to step by beat.</p>
+    </section>
+    <div class="dialog-actions"><button class="btn" data-close="audioDialog" type="button">Done</button></div>
+  </dialog>
+
+  <dialog id="watermarkDialog">
+    <div class="dialog-head"><div><h2>Watermark</h2><p>Choose a text watermark, logo, or both.</p></div><button class="btn small" data-close="watermarkDialog" type="button">Close</button></div>
+    <section class="component-section watermark-editor">
+      <h3 class="component-section-title">Watermark</h3>
+      <div class="watermark-preview" id="watermarkPreview"></div>
+      <div class="field"><label for="watermarkMode">Watermark type</label><select id="watermarkMode"><option value="text">Text only</option><option value="logo">Logo only</option><option value="both">Text + logo</option></select></div>
+      <div class="field"><label for="watermarkText">Text</label><textarea id="watermarkText" rows="3" placeholder="CUEFRAME&#10;STAGE MANAGER"></textarea></div>
+      <input class="file-input" id="watermarkLogoFile" type="file" accept="image/*">
+      <div class="watermark-logo-row"><button class="btn" id="watermarkChooseLogo" type="button">Upload logo</button><button class="btn danger-text" id="watermarkRemoveLogo" type="button">Remove</button></div>
+      <small id="watermarkLogoName">No logo uploaded</small>
+      <div class="watermark-format-grid">
+        <div class="field"><label for="watermarkPosition">Position</label><select id="watermarkPosition"><option value="bottom-right">Bottom right</option><option value="bottom-left">Bottom left</option><option value="top-right">Top right</option><option value="top-left">Top left</option></select></div>
+        <div class="field"><label for="watermarkScale">Size · <output id="watermarkScaleValue">100%</output></label><input id="watermarkScale" type="range" min="40" max="140" step="5" value="100"></div>
+        <div class="field"><label for="watermarkOpacity">Opacity · <output id="watermarkOpacityValue">85%</output></label><input id="watermarkOpacity" type="range" min="20" max="100" step="5" value="85"></div>
+      </section>
+    </div>
+    <div class="dialog-actions"><button class="btn" data-close="watermarkDialog" type="button">Cancel</button><button class="btn primary" id="saveWatermark" type="button">Save watermark</button></div>
+  </dialog>
+
+  <dialog id="tempoDialog">
+    <div class="dialog-head"><div><h2>Tempo</h2></div><button class="btn small" data-close="tempoDialog" type="button">Close</button></div>
+    <section class="component-section">
+      <h3 class="component-section-title">Base tempo</h3>
+      <div class="dialog-grid">
+        <div class="field"><label for="baseBpm">Base tempo</label><input id="baseBpm" type="number" min="20" max="300"></div>
+        <div class="field"><label for="baseNote">BPM note value</label><select id="baseNote"><option value="1">Whole note</option><option value="2">Half note</option><option value="4">Quarter note</option><option value="8">Eighth note</option><option value="16">Sixteenth note</option><option value="32">Thirty-second note</option></select></div>
+        <label class="inline-field"><input id="baseDotted" type="checkbox"> Dotted note</label>
+        <div></div>
+      </div>
+      <label class="check-line"><span>Enable tempo changes on the timeline</span><input id="tempoEnabled" type="checkbox"></label>
+    </section>
+    <section class="component-section">
+      <h3 class="component-section-title">Tempo changes</h3>
+      <div class="subhead"><strong>Timeline changes</strong><button class="btn small" data-add-event="tempo" type="button">+ Add tempo</button></div><div class="list" id="tempoList"></div>
+    </section>
+    <div class="dialog-actions"><button class="btn primary" id="saveTempo" type="button">Save settings</button></div>
+  </dialog>
+
+  <dialog id="meterDialog">
+    <div class="dialog-head"><div><h2>Meter</h2></div><button class="btn small" data-close="meterDialog" type="button">Close</button></div>
+    <section class="component-section">
+      <h3 class="component-section-title">Base meter</h3>
+      <div class="dialog-grid">
+        <div class="field"><label for="baseNumerator">Numerator</label><input id="baseNumerator" type="number" min="1" max="32"></div>
+        <div class="field"><label for="baseDenominator">Denominator</label><input id="baseDenominator" type="number" min="1" max="64"></div>
+      </div>
+      <label class="check-line"><span>Enable meter changes</span><input id="meterEnabled" type="checkbox"></label>
+    </section>
+    <section class="component-section">
+      <h3 class="component-section-title">Meter changes</h3>
+      <div class="subhead"><strong>Timeline changes</strong><button class="btn small" data-add-event="meter" type="button">+ Add meter</button></div><div class="list" id="meterList"></div>
+    </section>
+    <div class="dialog-actions"><button class="btn primary" id="saveMeter" type="button">Save meter</button></div>
+  </dialog>
+
+  <dialog id="sectionsDialog">
+    <div class="dialog-head"><div><h2>Song sections</h2><p>Name and place sections on the timeline; section changes appear in the monitor.</p></div><button class="btn small" data-close="sectionsDialog" type="button">Close</button></div>
+    <section class="component-section">
+      <h3 class="component-section-title">Sections</h3>
+      <div class="subhead" style="margin-top:0;border-top:0;padding-top:0"><strong>Timeline sections</strong><button class="btn small primary" data-add-event="section" type="button">+ Add section</button></div>
+      <div class="list" id="sectionList"></div>
+    </section>
+  </dialog>
+
+  <dialog id="cuesDialog">
+    <div class="dialog-head"><div><h2>Stage manager cues</h2><p>Each side has its own queue. Set the exact bar and beat when a callout clears.</p></div><button class="btn small" data-close="cuesDialog" type="button">Close</button></div>
+    <section class="cue-side-section">
+      <div class="cue-side-heading">Left stage manager <button class="btn small primary" data-add-event="cue" data-cue-side="L" type="button">+ Add left cue</button></div>
+      <div class="list" id="cueListLeft"></div>
+    </section>
+    <section class="cue-side-section" style="margin-top:10px">
+      <div class="cue-side-heading">Right stage manager <button class="btn small primary" data-add-event="cue" data-cue-side="R" type="button">+ Add right cue</button></div>
+      <div class="list" id="cueListRight"></div>
+    </section>
+  </dialog>
+
+  <dialog id="castDialog">
+    <div class="dialog-head"><div><h2>Cast &amp; movement</h2><p>Maintain cast positions and create animated, beat-timed movement cues.</p></div><button class="btn small" data-close="castDialog" type="button">Close</button></div>
+    <section class="component-section">
+      <h3 class="component-section-title">Cast members</h3>
+      <form class="member-form" id="memberForm">
+        <div class="field"><label for="memberName">Name</label><input id="memberName" placeholder="Cast member"></div>
+        <div class="field"><label for="memberTag">Role / tag</label><input id="memberTag" placeholder="Ensemble"></div>
+        <div class="field"><label for="memberLane">Starting position</label><select id="memberLane"><option value="left">Left side</option><option value="on">On stage</option><option value="right">Right side</option><option value="inactive">Not active</option></select></div>
+        <button class="btn primary" id="memberSubmit" type="submit">Add</button>
+      </form>
+      <div class="member-list" id="memberList"></div>
+    </section>
+    <section class="component-section">
+      <h3 class="component-section-title">Movement cues</h3>
+      <div class="subhead"><strong>Timeline movement</strong><button class="btn small primary" data-add-event="move" type="button">+ Add movement</button></div>
+      <div class="list" id="moveList"></div>
+    </section>
+  </dialog>
+
+  <dialog id="eventDialog">
+    <div class="dialog-head"><button class="btn small" id="eventBack" type="button" aria-label="Back to component window">← Back</button><div><h2 id="eventTitle">Add timeline event</h2><p id="eventDescription">Set its musical position and details.</p></div></div>
+    <form id="eventForm"><section class="component-section"><h3 class="component-section-title">Event details</h3><div class="dialog-grid" id="eventFields"></div></section>
+      <div class="dialog-actions"><button class="btn danger hidden" id="deleteEvent" type="button">Delete</button><span class="spacer"></span><button class="btn" data-close="eventDialog" type="button">Cancel</button><button class="btn primary" type="submit">Save event</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="projectDialog">
+    <div class="dialog-head"><div><h2 id="projectDialogTitle">New project</h2><p id="projectDialogDescription">Create a separate cue sheet, cast, and timeline.</p></div><button class="btn small" data-close="projectDialog" type="button">Close</button></div>
+    <form id="projectForm"><div class="field"><label for="projectName">Project name</label><input id="projectName" placeholder="e.g. Winter showcase" required></div>
+      <div class="dialog-actions"><button class="btn" data-close="projectDialog" type="button">Cancel</button><button class="btn primary" id="projectSubmit" type="submit">Create project</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="accountDialog">
+    <div class="dialog-head"><div><h2>Account &amp; cloud projects</h2><p>Sign in with Gmail to save projects to Google Drive.</p></div><button class="btn small" data-close="accountDialog" type="button">Close</button></div>
+    <div class="account-dialog-grid">
+      <div class="field"><label for="googleClientId">Google OAuth client ID</label><input id="googleClientId" placeholder="123...apps.googleusercontent.com"></div>
+      <div class="field"><label>Account status</label><div class="hint" id="accountStatus">Not signed in</div></div>
+      <div class="dialog-actions"><button class="btn" id="googleSignOut" type="button">Sign out</button><button class="btn primary" id="googleSignIn" type="button">Sign in with Google</button></div>
+      <div class="subhead"><strong>Google Drive projects</strong></div>
+      <div class="account-project-list" id="accountProjectList"><div class="row-empty">Sign in to see account projects.</div></div>
+      <div class="dialog-actions"><button class="btn" id="accountLoad" type="button">Refresh projects</button><button class="btn primary" id="accountSave" type="button">Save current project</button></div>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog">
+    <div class="dialog-head"><div><h2>Keyboard shortcuts</h2><p>Quick controls for timeline playback and editing.</p></div><button class="btn small" data-close="helpDialog" type="button">Close</button></div>
+    <div class="component-section"><h3 class="component-section-title">Playback</h3><p class="hint">Space: play or pause<br>Left / Right: step one beat<br>Shift + Left / Right: step one measure<br>Home: return to the start<br>Alt + mouse wheel: zoom timeline</p></div>
+  </dialog>
+
+  <dialog id="exportDialog">
+    <div class="dialog-head"><div><h2>Export MP4</h2><p>Render the preview exactly as it appears in the editor.</p></div><button class="btn small" data-close="exportDialog" type="button">Close</button></div>
+    <div class="export-preview-card"><span>EXPORT PREVIEW</span><strong id="exportProjectName">Bara Dalam Aksara</strong><small id="exportRangeSummary">Measure 1 · beat 1 → measure 12 · beat 1</small></div>
+    <div class="quality-grid">
+      <label class="quality"><input type="radio" name="quality" value="720" checked><strong>720p</strong><small>1280 × 720</small></label>
+      <label class="quality"><input type="radio" name="quality" value="1080"><strong>1080p</strong><small>1920 × 1080</small></label>
+      <label class="quality"><input type="radio" name="quality" value="2160"><strong>4K</strong><small>3840 × 2160</small></label>
+    </div>
+    <div class="subhead"><strong>Export range</strong></div>
+    <div class="dialog-grid export-range">
+      <div class="field"><label for="exportInBar">In · measure</label><input id="exportInBar" type="number" min="0" step="1" value="1"></div>
+      <div class="field"><label for="exportInBeat">In · beat</label><input id="exportInBeat" type="number" min="1" step="1" value="1"></div>
+      <div class="field"><label for="exportOutBar">Out · measure</label><input id="exportOutBar" type="number" min="0" step="1" value="12"></div>
+      <div class="field"><label for="exportOutBeat">Out · beat</label><input id="exportOutBeat" type="number" min="1" step="1" value="1"></div>
+    </div>
+    <p class="hint" id="exportHint">Fast render uses your browser's WebCodecs encoder and does not record the video in real time.</p>
+    <div class="dialog-actions"><button class="btn" data-close="exportDialog" type="button">Cancel</button><button class="btn primary" id="exportStart" type="button">Export MP4</button></div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+      const $ = (s, r=document) => r.querySelector(s);
+      const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+      const GOOGLE_DEFAULT_CLIENT_ID="66826398052-bdjt127vafvgs7896t4ikp0vn6s7drhh.apps.googleusercontent.com";
+      const player = $("#audioPlayer");
+      const componentPanelMeta={
+        audioDialog:{title:"Audio & playback",icon:"♫"},
+        cuesDialog:{title:"Stage cues",icon:"↗"},
+        castDialog:{title:"Cast & movement",icon:"♟"},
+        tempoDialog:{title:"Tempo",icon:"♩"},
+        meterDialog:{title:"Meter",icon:"4/4"},
+        sectionsDialog:{title:"Sections",icon:"▤"},
+        watermarkDialog:{title:"Watermark",icon:"◎"}
+      };
+      const monitorTextTargets={
+        trackTitle:{label:"Track title",selectors:["#monitorSong"]},
+        tempoMeter:{label:"Tempo and meter",selectors:["#monitorTempo"]},
+        time:{label:"Time",selectors:["#monitorTime"]},
+        timeLabel:{label:"Time label",selectors:[".monitor-clock small"]},
+        measureBeat:{label:"Measure and beat",selectors:["#monitorBeat"]},
+        positionLabel:{label:"Measure label",selectors:[".monitor-counts > div:first-child small"]},
+        section:{label:"Section",selectors:["#monitorSection"]},
+        sectionLabel:{label:"Section label",selectors:[".monitor-counts .section-num small"]},
+        laneLeft:{label:"Left lane heading",selectors:['.monitor-lane[data-lane="left"] h3']},
+        laneOn:{label:"On-stage lane heading",selectors:['.monitor-lane[data-lane="on"] h3']},
+        laneRight:{label:"Right lane heading",selectors:['.monitor-lane[data-lane="right"] h3']},
+        castName:{label:"Cast names",selectors:[".cast-card .name"]},
+        castRole:{label:"Cast roles",selectors:[".cast-card .role"]},
+        cueHeaderLeft:{label:"Left cue heading",selectors:['.monitor-cue-box[data-side="L"] h4']},
+        cueHeaderRight:{label:"Right cue heading",selectors:['.monitor-cue-box[data-side="R"] h4']},
+        cueTitle:{label:"Cue title",selectors:[".monitor-cue-title"]},
+        cueDetails:{label:"Cue details",selectors:[".monitor-cue-details"]},
+        cueExpiry:{label:"Cue expiry",selectors:[".monitor-cue-expiry"]},
+        lyricNow:{label:"Current lyric",selectors:["#lyricNow"]},
+        lyricNext:{label:"Next lyric",selectors:["#lyricNext"]},
+        watermark:{label:"Watermark",selectors:["#monitorBrand"]}
+      };
+      const monitorTextTargetIds=Object.keys(monitorTextTargets);
+      const monitorLineTargets={
+        trackTitle:{label:"Track title divider",selectors:["#monitorSong"],sides:["top","bottom"]},
+        tempoMeter:{label:"Tempo divider",selectors:["#monitorTempo"],sides:["bottom"]},
+        clock:{label:"Timer divider",selectors:[".monitor-clock"],sides:["bottom"]},
+        measure:{label:"Measure divider",selectors:[".monitor-counts"],sides:["bottom"]},
+        cues:{label:"Cue divider",selectors:[".monitor-cue-box"],sides:["top"]},
+        lyrics:{label:"Lyrics divider",selectors:[".monitor-lyrics"],sides:["top"]},
+        side:{label:"Program side divider",selectors:[".monitor-side"],sides:["left"]},
+        watermark:{label:"Watermark divider",selectors:["#monitorBrand"],sides:["top"]}
+      };
+      const monitorLineTargetIds=Object.keys(monitorLineTargets);
+      function defaultMonitorTextStyle() {
+        return {font:"Inconsolata",scale:.85,color:"#eeeeee",weight:500,style:"normal",caps:false,glow:false};
+      }
+      function createDefaultMonitorTextStyles() {
+        return Object.fromEntries(monitorTextTargetIds.map(id=>[id,defaultMonitorTextStyle()]));
+      }
+      function defaultMonitorLineStyle() {
+        return {color:"#d9d9d2",width:2,style:"solid"};
+      }
+      function createDefaultMonitorLineStyles() {
+        return Object.fromEntries(monitorLineTargetIds.map(id=>[id,defaultMonitorLineStyle()]));
+      }
+      const componentPanelIds=Object.keys(componentPanelMeta);
+      componentPanelIds.forEach(id=>{
+        const panel=$("#"+id);
+        panel.open=true;
+        panel.classList.add("component-pane");
+        panel.querySelector(".dialog-head")?.remove();
+        panel.querySelectorAll("[data-close]").forEach(button=>button.remove());
+        panel.querySelectorAll(".dialog-actions").forEach(actions=>{if(!actions.children.length)actions.remove();});
+        $("#componentInspectorContent").appendChild(panel);
+      });
+      const eventPane=$("#eventDialog");
+      eventPane.classList.add("event-pane");
+      eventPane.open=true;
+      $("#componentInspectorContent").appendChild(eventPane);
+      function selectComponentPanel(id){
+        const meta=componentPanelMeta[id];if(!meta)return;
+        $("#componentInspector").classList.remove("is-editing-event");
+        $("#eventDialog").classList.remove("is-selected");
+        componentPanelIds.forEach(panelId=>{
+          $("#"+panelId).classList.toggle("is-selected",panelId===id);
+          $$(`[data-dialog="${panelId}"]`).forEach(button=>button.setAttribute("aria-pressed",String(panelId===id)));
+        });
+        $("#componentInspectorIcon").textContent=meta.icon;
+        $("#componentInspectorTitle").textContent=meta.title;
+      }
+      selectComponentPanel("cuesDialog");
+      const laneNames = {left:"Left side",on:"On stage",right:"Right side",inactive:"Not active"};
+      let nextId = 100, selectedMember = null, editingMember = null, editingEvent = null, eventBackPanelId = null, selectedMonitorTextTarget = null, projectDialogMode = "new", lastBeat = -1;
+      let toastTimer, lyrics = [], audioUrl = null, exportContext = null, exportDestination = null, watermarkLogoImage = null;
+      let googleAccessToken = null, googleUser = null, googleTokenClient = null;
+      let playbackFrame = 0, scrubbing = false, audioDragging = null, audioWasDragged = false, monitorDividerDrag = null, timelineRangeDrag = null, timelineEndBar = 12, timelineZoom = 28, monitorResizeObserver = null;
+      const audioSources = new Map();
+      const lyricSources = new Map();
+      const cueDisplayState = {
+        L:{key:null,exiting:false,timer:null},
+        R:{key:null,exiting:false,timer:null}
+      };
+      let animations = {};
+
+      function seedProject(name, withCast) {
+        const members = withCast ? [
+          ["Delbert","Pak Effendi","left"],["Joshua","Soekarno","left"],["Regis","Murid","left"],["Afandi","Aparat","left"],["Miko","Teman 1","left"],["Jessica","Pendemo","left"],["Made","Herman Lantang","left"],["Rachel","Pembawa Almet","left"],["Gavi","Ensemble","left"],["Kezia","Murid","left"],["Helena","Ensemble","left"],["Nathaniel","Ensemble","left"],["Keith","Pejabat","left"],["Amanda","Pejabat","left"],
+          ["Antony","Prolog","on"],["Calista","Prolog","on"],["Blessya","Prolog","on"],["Warren","Prolog","on"],
+          ["Nikita","Murid","right"],["Celine","Pendemo","right"],["Bella","Pendemo","right"],["Valen","Pembawa Almet","right"],["Axel","Gie","right"],["Juno","Murid","right"],["Jerome","Ensemble","right"],["Joachim","Orang Miskin","right"]
+        ].map((item,i)=>({id:i+1,name:item[0],tag:item[1],lane:item[2]})) : [];
+        return {id:crypto.randomUUID(),name,trackTitle:name,audioName:"",lyricName:"",audioOffsetBeats:0,watermarkText:"CUEFRAME\nSTAGE MANAGER",watermarkMode:"text",watermarkLogo:"",watermarkLogoName:"",watermarkPosition:"bottom-right",watermarkScale:1,watermarkOpacity:.85,monitorTextScale:.85,monitorFont:"Inconsolata",monitorTextColor:"#eeeeee",monitorTextWeight:500,monitorTextStyle:"normal",monitorCaps:false,monitorGlow:false,monitorTextStyles:createDefaultMonitorTextStyles(),monitorLineStyles:createDefaultMonitorLineStyles(),monitorSideWidth:19.2,monitorLyricsHeight:18,monitorSongHeight:18,monitorMeterHeight:10,monitorClockHeight:15,monitorCountsHeight:16,monitorWatermarkHeight:12,monitorLaneSplit1:33.333,monitorLaneSplit2:66.666,bpm:77,bpmNote:4,bpmDotted:false,numerator:4,denominator:4,tempoEnabled:true,meterEnabled:true,volume:.8,loop:false,follow:true,
+          members,cues:withCast?[{id:1,bar:4,beat:4,side:"L",text:"Stand by — left entrance"},{id:2,bar:9,beat:2,side:"R",text:"Right side — set prop"}]:[],
+          moves:[],tempoChanges:[],meterChanges:[],sections:withCast?[{id:1,name:"Opening",bar:1,beat:1,outBar:5,outBeat:1,length:16},{id:2,name:"Verse",bar:5,beat:1,outBar:9,outBeat:1,length:16}]:[]};
+      }
+      function migrateOldProject() {
+        const migrated=seedProject("Bara Dalam Aksara",true);
+        try {
+          const old=JSON.parse(localStorage.getItem("cueframe-workspace")||"null");
+          if(!old) return migrated;
+          if(Array.isArray(old.members)) migrated.members=old.members;
+          if(typeof old.title==="string") migrated.trackTitle=old.title;
+          if(old.bpm) migrated.bpm=Number(old.bpm)||77;
+          if(old.meter) {
+            const m=String(old.meter).split("/");
+            migrated.numerator=Number(m[0])||4; migrated.denominator=Number(m[1])||4;
+          }
+          if(Array.isArray(old.cues)) migrated.cues=old.cues.map((cue,i)=>({id:cue.id||i+1,bar:Math.max(1,Math.floor((Number(cue.time)||0)*migrated.bpm/60/4)+1),beat:Math.max(1,Math.floor((Number(cue.time)||0)*migrated.bpm/60)%4+1),side:cue.side||"L",text:cue.text||"Stage cue"}));
+          if(Array.isArray(old.rules)) migrated.moves=old.rules.map((rule,i)=>({id:rule.id||i+1,target:rule.target||"all",tag:rule.tag||"",lane:rule.lane||"on",bar:Math.max(1,Math.floor((Number(rule.time)||0)*migrated.bpm/60/4)+1),beat:Math.max(1,Math.floor((Number(rule.time)||0)*migrated.bpm/60)%4+1),length:1,animation:"slide"}));
+          if(Array.isArray(old.changes)) migrated.tempoChanges=old.changes.map((change,i)=>({id:change.id||i+1,bpm:Number(change.bpm)||migrated.bpm,note:4,dotted:false,bar:Math.max(1,Math.floor((Number(change.time)||0)*migrated.bpm/60/4)+1),beat:Math.max(1,Math.floor((Number(change.time)||0)*migrated.bpm/60)%4+1)}));
+        } catch(error) { console.error("Could not migrate the previous workspace.",error); }
+        migrated.watermarkText="CUEFRAME\nSTAGE MANAGER";
+        migrated.watermarkMode="text";
+        migrated.watermarkLogo="";
+        migrated.watermarkLogoName="";
+        migrated.watermarkPosition="bottom-right";
+        migrated.watermarkScale=1;
+        migrated.watermarkOpacity=.85;
+        migrated.monitorTextStyles=createDefaultMonitorTextStyles();
+        migrated.monitorLineStyles=createDefaultMonitorLineStyles();
+        return migrated;
+      }
+      function loadProjects() {
+        try {
+          const raw=JSON.parse(localStorage.getItem("cueframe-projects-v2")||"null");
+          if(raw && Array.isArray(raw.projects) && raw.projects.length) return raw;
+        } catch(error) { console.error("Could not load projects.",error); }
+        const project=migrateOldProject();
+        return {activeId:project.id,projects:[project]};
+      }
+      let workspace=loadProjects();
+      let project=workspace.projects.find(item=>item.id===workspace.activeId)||workspace.projects[0];
+      workspace.projects.forEach(item=>{
+        if(!Number.isFinite(Number(item.audioDuration)))item.audioDuration=0;
+        if(!Number.isFinite(Number(item.measureCount)))item.measureCount=0;
+        if(typeof item.watermarkText!=="string")item.watermarkText="CUEFRAME\nSTAGE MANAGER";
+        if(!["text","logo","both"].includes(item.watermarkMode))item.watermarkMode="text";
+        if(typeof item.watermarkLogo!=="string")item.watermarkLogo="";
+        if(typeof item.watermarkLogoName!=="string")item.watermarkLogoName="";
+        if(!["bottom-right","bottom-left","top-right","top-left"].includes(item.watermarkPosition))item.watermarkPosition="bottom-right";
+        item.watermarkScale=clamp(item.watermarkScale||1,.4,1.4);
+        item.watermarkOpacity=clamp(item.watermarkOpacity||.85,.2,1);
+        const styles=createDefaultMonitorTextStyles();
+        monitorTextTargetIds.forEach(id=>{
+          if(item.monitorTextStyles?.[id])styles[id]={...styles[id],...item.monitorTextStyles[id]};
+        });
+        item.monitorTextStyles=styles;
+        const lineStyles=createDefaultMonitorLineStyles();
+        monitorLineTargetIds.forEach(id=>{
+          if(item.monitorLineStyles?.[id])lineStyles[id]={...lineStyles[id],...item.monitorLineStyles[id]};
+        });
+        item.monitorLineStyles=lineStyles;
+        if(!Number.isFinite(Number(item.audioOffsetBeats)))item.audioOffsetBeats=0;
+        if(!Number.isFinite(Number(item.monitorTextScale)))item.monitorTextScale=.85;
+        if(!["Inconsolata","Arial","Georgia","Verdana","Courier New"].includes(item.monitorFont))item.monitorFont="Inconsolata";
+        if(!/^#[0-9a-f]{6}$/i.test(item.monitorTextColor||""))item.monitorTextColor="#eeeeee";
+        if(![400,500,600,700].includes(Number(item.monitorTextWeight)))item.monitorTextWeight=500;
+        if(!["normal","italic"].includes(item.monitorTextStyle))item.monitorTextStyle="normal";
+        if(!Number.isFinite(Number(item.monitorSideWidth)))item.monitorSideWidth=19.2;
+        if(!Number.isFinite(Number(item.monitorLyricsHeight)))item.monitorLyricsHeight=18;
+        if(!Number.isFinite(Number(item.monitorSongHeight)))item.monitorSongHeight=18;
+        if(!Number.isFinite(Number(item.monitorMeterHeight)))item.monitorMeterHeight=10;
+        if(!Number.isFinite(Number(item.monitorClockHeight)))item.monitorClockHeight=15;
+        if(!Number.isFinite(Number(item.monitorCountsHeight)))item.monitorCountsHeight=16;
+        if(!Number.isFinite(Number(item.monitorWatermarkHeight)))item.monitorWatermarkHeight=12;
+        if(!Number.isFinite(Number(item.monitorLaneSplit1)))item.monitorLaneSplit1=33.333;
+        if(!Number.isFinite(Number(item.monitorLaneSplit2)))item.monitorLaneSplit2=66.666;
+        if(typeof item.monitorCaps!=="boolean")item.monitorCaps=false;
+        if(typeof item.monitorGlow!=="boolean")item.monitorGlow=false;
+        if(!Array.isArray(item.sections))item.sections=[];
+        item.sections.forEach(section=>{
+          if(!Number.isFinite(Number(section.outBar))||!Number.isFinite(Number(section.outBeat))){
+            const end=positionAtBeat(beatAtPosition(section.bar,section.beat)+Math.max(1,Number(section.length)||1));
+            section.outBar=end.bar;section.outBeat=end.beat;
+          }
+          section.length=Math.max(1,beatAtPosition(section.outBar,section.outBeat)-beatAtPosition(section.bar,section.beat));
+        });
+      });
+      function showToast(message) {
+        const toast=$("#toast"); toast.textContent=message; toast.classList.add("show");
+        clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);
+      }
+      function saveWorkspace() {
+        try { localStorage.setItem("cueframe-projects-v2",JSON.stringify(workspace)); $("#saveLabel").textContent="Saved on this device"; }
+        catch(error) { $("#saveLabel").textContent="Local save unavailable"; showToast("Could not save this project: "+error.message); }
+      }
+      function escapeHtml(value) { return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch])); }
+      function formatTime(seconds) { const n=Math.max(0,Number(seconds)||0); return Math.floor(n/60)+":"+String(Math.floor(n%60)).padStart(2,"0"); }
+      function noteLabel(note,dotted) {
+        const names={1:"whole",2:"half",4:"quarter",8:"eighth",16:"sixteenth",32:"32nd"};
+        return (dotted?"dotted ":"")+(names[Number(note)]||"quarter");
+      }
+      function bars(count=160) {
+        const result=[]; let start=0, num=project.numerator, den=project.denominator, changeIndex=0;
+        const changes=project.meterEnabled?project.meterChanges.slice().sort((a,b)=>a.bar-b.bar):[];
+        for(let bar=1;bar<=count;bar++) {
+          while(changeIndex<changes.length&&changes[changeIndex].bar===bar) {
+            num=changes[changeIndex].numerator;den=changes[changeIndex].denominator;changeIndex++;
+          }
+          result.push({bar,start,num,den});start+=num;
+        }
+        return result;
+      }
+      function beatAtPosition(bar,beat) {
+        const measure=Math.floor(Number(bar)||1);
+        if(measure===0)return -project.numerator+Math.max(0,Math.min(project.numerator-1,(Number(beat)||1)-1));
+        const map=bars(Math.max(160,measure)),row=map[Math.max(0,Math.min(map.length-1,measure-1))];
+        return row.start+Math.max(0,Math.min(row.num-1,(Number(beat)||1)-1));
+      }
+      function positionAtBeat(beat) {
+        const map=bars(Math.max(160,Math.ceil(Number(beat)||0)+2)); const b=Number(beat)||0;
+        if(b<0)return {bar:0,beat:Math.max(1,Math.min(project.numerator,Math.floor(b+project.numerator)+1)),fraction:0};
+        let row=map[0];
+        for(let i=0;i<map.length;i++){ if(map[i].start<=b) row=map[i]; else break; }
+        return {bar:row.bar,beat:Math.floor(b-row.start)+1,fraction:b-row.start-Math.floor(b-row.start)};
+      }
+      function timelineBeatAtAudioTime(seconds) { return beatAtSeconds(seconds)+Number(project.audioOffsetBeats||0); }
+      function timelineStartBeat() { return Number(project.audioOffsetBeats||0)<0?-project.numerator:0; }
+      function bpmAtBeat(beat) {
+        let bpm=project.bpm,note=project.bpmNote,dotted=project.bpmDotted;
+        if(project.tempoEnabled) project.tempoChanges.slice().sort((a,b)=>beatAtPosition(a.bar,a.beat)-beatAtPosition(b.bar,b.beat)).forEach(item=>{
+          if(beatAtPosition(item.bar,item.beat)<=beat){bpm=item.bpm;note=item.note;dotted=item.dotted;}
+        });
+        return {bpm,note,dotted};
+      }
+      function meterAtBeat(beat) {
+        const map=bars(Math.max(160,Math.ceil(Number(beat)||0)+2));
+        const row=map.find(item=>item.start<=beat && item.start+item.num>beat)||map[0];
+        return {numerator:row.num,denominator:row.den};
+      }
+      function secondsPerBeat(beat) {
+        const tempo=bpmAtBeat(beat),meter=meterAtBeat(beat);
+        const noteQuarter=4/Number(tempo.note)*(tempo.dotted?1.5:1);
+        const meterQuarter=4/Number(meter.denominator);
+        return 60/Math.max(1,tempo.bpm)*noteQuarter/meterQuarter;
+      }
+      function secondsAtBeat(target) {
+        const end=Number(target)||0;
+        if(end<0)return end*secondsPerBeat(0);
+        if(end===0)return 0;
+        const changes=[];
+        if(project.tempoEnabled) project.tempoChanges.forEach(item=>changes.push({beat:beatAtPosition(item.bar,item.beat),type:"tempo",item}));
+        if(project.meterEnabled) project.meterChanges.forEach(item=>changes.push({beat:beatAtPosition(item.bar,1),type:"meter",item}));
+        changes.sort((a,b)=>a.beat-b.beat);
+        let cursor=0,total=0;
+        changes.forEach(event=>{
+          if(event.beat<=cursor||event.beat>=end)return;
+          total+=(event.beat-cursor)*secondsPerBeat(cursor); cursor=event.beat;
+        });
+        total+=(end-cursor)*secondsPerBeat(cursor);
+        return total;
+      }
+      function beatAtSeconds(seconds) {
+        const t=Math.max(0,Number(seconds)||0);let low=0,high=Math.max(1,Math.ceil(t*2));
+        while(secondsAtBeat(high)<t)high*=2;
+        for(let i=0;i<32;i++){const mid=(low+high)/2;if(secondsAtBeat(mid)<t)low=mid;else high=mid;}
+        return (low+high)/2;
+      }
+      function eventBeat(type,item) { return type==="meter" ? beatAtPosition(item.bar,1) : beatAtPosition(item.bar,item.beat); }
+      function cueTitle(cue) { return cue.title||cue.text||"Stage cue"; }
+      function cueExpiryBeat(cue) {
+        if(Number(cue.expiresBar)>=1&&Number(cue.expiresBeat)>=1)return beatAtPosition(cue.expiresBar,cue.expiresBeat);
+        const start=eventBeat("cue",cue);
+        return start+meterAtBeat(start).numerator;
+      }
+      function cueCountdown(cue,beat) {
+        const remaining=Math.max(0,Math.ceil(cueExpiryBeat(cue)-Math.floor(beat)));
+        const beatsPerMeasure=meterAtBeat(beat).numerator;
+        const measures=Math.floor(remaining/beatsPerMeasure),beats=remaining%beatsPerMeasure;
+        return `-${measures} MEASURE -${beats} BEAT`;
+      }
+      function activeCueFor(side,beat) {
+        return project.cues.filter(cue=>cue.side===side&&eventBeat("cue",cue)<=beat&&beat<cueExpiryBeat(cue)).sort((a,b)=>eventBeat("cue",b)-eventBeat("cue",a))[0]||null;
+      }
+      function sectionAt(beat) {
+        return project.sections.find(item=>{const start=beatAtPosition(item.bar,item.beat),end=beatAtPosition(item.outBar,item.outBeat);return beat>=start&&beat<end;})||null;
+      }
+      function renderLanding() {
+        const signedIn=!!googleUser;
+        $("#landingAuthGate").classList.toggle("hidden",signedIn);
+        $("#landingProjectArea").classList.toggle("hidden",!signedIn);
+        if(!signedIn)return;
+        const cards=workspace.projects.map(item=>{
+          const events=item.cues.length+item.moves.length+item.tempoChanges.length+item.meterChanges.length+item.sections.length;
+          const duration=Number(item.audioDuration||0),measureCount=Number(item.measureCount||0);
+          return `<article class="project-card"><div class="project-card-head"><span class="project-card-mark">♫</span><span class="project-badge">${events} TIMELINE EVENT${events===1?"":"S"}</span></div><h2>${escapeHtml(item.name)}</h2><p>${duration?formatTime(duration):"No audio"} · ${measureCount?measureCount+" measures":"— measures"} · ${escapeHtml(String(item.bpm||77))} BPM</p><button class="btn primary" data-open-project="${escapeHtml(item.id)}" type="button">Open project</button></article>`;
+        }).join("");
+        $("#projectCards").innerHTML=cards||'<div class="landing-empty">No projects yet. Create a project to start a cue sheet.</div>';
+      }
+      function showLanding() {
+        if(!player.paused)player.pause();closeToolDialogs();
+        $("#editorMain").classList.add("hidden");$("#landingPage").classList.remove("hidden");
+        $("#homeButton").classList.add("hidden");$("#projectHeading").classList.add("hidden");
+        $("#topMenu").classList.add("hidden");
+        $("#saveLabel").parentElement.classList.add("hidden");$("#exportOpen").classList.add("hidden");
+        renderLanding();
+      }
+      function showEditor() {
+        $("#landingPage").classList.add("hidden");$("#editorMain").classList.remove("hidden");
+        $("#homeButton").classList.remove("hidden");$("#projectHeading").classList.remove("hidden");
+        $("#topMenu").classList.remove("hidden");
+        $("#saveLabel").parentElement.classList.remove("hidden");$("#exportOpen").classList.remove("hidden");
+        fitMonitor();renderTimeline();
+      }
+      function fitMonitor() {
+        const wrap=$("#monitorWrap"),frame=$("#monitorFrame");
+        if(!wrap||!frame||!wrap.clientWidth||!wrap.clientHeight)return;
+        const style=getComputedStyle(wrap),horizontal=parseFloat(style.paddingLeft)+parseFloat(style.paddingRight),vertical=parseFloat(style.paddingTop)+parseFloat(style.paddingBottom);
+        const width=Math.min(wrap.clientWidth-horizontal,(wrap.clientHeight-vertical)*16/9);
+        frame.style.width=width+"px";frame.style.height=width*9/16+"px";
+      }
+      if(typeof ResizeObserver!=="undefined"){monitorResizeObserver=new ResizeObserver(()=>fitMonitor());monitorResizeObserver.observe($("#monitorWrap"));}
+      function renderProjectPicker() {
+        $("#projectHeading").textContent=project.name;
+        document.title=project.name+" — cueframe";
+        renderLanding();
+      }
+      function clamp(value,min,max) { return Math.min(max,Math.max(min,Number(value)||0)); }
+      function monitorFontFamily() {
+        return ["Inconsolata","Arial","Georgia","Verdana","Courier New"].includes(project.monitorFont)?project.monitorFont:"Inconsolata";
+      }
+      function monitorTextStyleFor(target) {
+        const style=project.monitorTextStyles?.[target]||defaultMonitorTextStyle();
+        return {
+          font:["Inconsolata","Arial","Georgia","Verdana","Courier New"].includes(style.font)?style.font:"Inconsolata",
+          scale:clamp(style.scale,.6,1.5),
+          color:/^#[0-9a-f]{6}$/i.test(style.color||"")?style.color:"#eeeeee",
+          weight:[400,500,600,700].includes(Number(style.weight))?Number(style.weight):500,
+          style:["normal","italic"].includes(style.style)?style.style:"normal",
+          caps:style.caps===true,
+          glow:style.glow===true
+        };
+      }
+      function monitorLineStyleFor(target) {
+        const style=project.monitorLineStyles?.[target]||defaultMonitorLineStyle();
+        return {
+          color:/^#[0-9a-f]{6}$/i.test(style.color||"")?style.color:"#d9d9d2",
+          width:clamp(style.width,1,5),
+          style:["solid","dashed","dotted"].includes(style.style)?style.style:"solid"
+        };
+      }
+      function applyMonitorLineStyles() {
+        monitorLineTargetIds.forEach(target=>{
+          const style=defaultMonitorLineStyle(),definition=monitorLineTargets[target];
+          definition.selectors.forEach(selector=>{
+            $$(selector,$("#monitorFrame")).forEach(element=>{
+              element.dataset.monitorLineTarget=target;
+              element.classList.add("monitor-line-selectable");
+              definition.sides.forEach(side=>{
+                element.style[`border${side[0].toUpperCase()+side.slice(1)}Color`]=style.color;
+                element.style[`border${side[0].toUpperCase()+side.slice(1)}Width`]=style.width+"px";
+                element.style[`border${side[0].toUpperCase()+side.slice(1)}Style`]=style.style;
+              });
+              if(target==="watermark")element.style.borderBottom="0";
+            });
+          });
+        });
+      }
+      function applyMonitorTextStyles() {
+        monitorTextTargetIds.forEach(target=>{
+          const style=monitorTextStyleFor(target);
+          const fontFamily=`"${style.font}",${style.font==="Georgia"?"serif":"sans-serif"}`;
+          monitorTextTargets[target].selectors.forEach(selector=>{
+            $$(selector,$("#monitorFrame")).forEach(element=>{
+              element.dataset.monitorTextTarget=target;
+              element.classList.add("monitor-text-selectable");
+              element.classList.toggle("monitor-text-selected",target===selectedMonitorTextTarget);
+              element.style.setProperty("--monitor-text-scale",String(style.scale));
+              element.style.setProperty("--monitor-font",fontFamily);
+              element.style.setProperty("--monitor-font-weight",String(style.weight));
+              element.style.setProperty("--monitor-font-style",style.style);
+              element.style.setProperty("--monitor-text-color",style.color);
+              element.style.setProperty("--monitor-text-shadow",style.glow?`0 0 4px ${style.color}`:"none");
+              element.style.textTransform=style.caps?"uppercase":"none";
+            });
+          });
+        });
+      }
+      function applyMonitorSettings() {
+        const frame=$("#monitorFrame"),main=$("#monitorMain"),lanes=$("#monitorLanes"),side=$("#monitorFrame .monitor-side");
+        const first=clamp(project.monitorLaneSplit1,18,64),second=clamp(project.monitorLaneSplit2,first+18,82);
+        frame.style.setProperty("--monitor-side-width",clamp(project.monitorSideWidth,15,38)+"%");
+        side.style.setProperty("--monitor-song-height",clamp(project.monitorSongHeight,12,30)+"%");
+        side.style.setProperty("--monitor-meter-height",clamp(project.monitorMeterHeight,6,20)+"%");
+        side.style.setProperty("--monitor-clock-height",clamp(project.monitorClockHeight,8,22)+"%");
+        side.style.setProperty("--monitor-counts-height",clamp(project.monitorCountsHeight,8,24)+"%");
+        side.style.setProperty("--monitor-watermark-height",clamp(project.monitorWatermarkHeight,8,22)+"%");
+        main.style.setProperty("--monitor-lyrics-height",clamp(project.monitorLyricsHeight,12,35)+"%");
+        lanes.style.setProperty("--monitor-lane-first",first+"%");
+        lanes.style.setProperty("--monitor-lane-second",second+"%");
+        applyMonitorTextStyles();
+        applyMonitorLineStyles();
+      }
+      function renderMonitorCue(side,beat) {
+        const container=$("#monitorCue"+(side==="L"?"Left":"Right")),state=cueDisplayState[side],cue=activeCueFor(side,beat);
+        if(!cue) {
+          if(state.key&&!state.exiting) {
+            state.exiting=true;
+            const card=container.querySelector(".monitor-cue-card");
+            if(card)card.classList.add("cue-exit");
+            state.timer=setTimeout(()=>{
+              container.innerHTML='<div class="monitor-cue-empty">No active call</div>';
+              state.key=null;state.exiting=false;state.timer=null;
+            },210);
+          } else if(!state.key&&!state.exiting) container.innerHTML='<div class="monitor-cue-empty">No active call</div>';
+          return;
+        }
+        const key=project.id+":"+cue.id;
+        if(state.key!==key||state.exiting) {
+          clearTimeout(state.timer);state.timer=null;state.key=key;state.exiting=false;
+          container.innerHTML=`<div class="monitor-cue-card"><div class="monitor-cue-title">${escapeHtml(cueTitle(cue))}</div>${cue.text&&cue.title?`<div class="monitor-cue-details">${escapeHtml(cue.text)}</div>`:""}<div class="monitor-cue-expiry"></div><div class="monitor-cue-progress" aria-hidden="true"><i></i></div></div>`;
+        }
+        const start=eventBeat("cue",cue),expiry=cueExpiryBeat(cue),duration=expiry-start;
+        const remainingRatio=duration>0?Math.max(0,Math.min(1,(expiry-beat)/duration)):0;
+        container.querySelector(".monitor-cue-expiry").textContent=cueCountdown(cue,beat);
+        container.querySelector(".monitor-cue-progress i").style.transform=`scaleX(${remainingRatio})`;
+      }
+      function setKaraokeLine(element,line,time,isCurrent) {
+        if(!line){element.textContent=isCurrent?"Lyrics preview":"";return;}
+        const text=String(line.text||"");
+        if(!isCurrent){element.textContent=text;return;}
+        const duration=Math.max(.1,(line.end||line.begin+4)-line.begin);
+        const progress=Math.max(0,Math.min(1,(time-line.begin)/duration));
+        element.innerHTML=`<span class="lyric-karaoke"><span class="lyric-base">${escapeHtml(text)}</span><span class="lyric-fill" style="clip-path:inset(0 ${100-progress*100}% 0 0)">${escapeHtml(text)}</span></span>`;
+      }
+      function renderMonitor(entered={}) {
+        ["left","on","right"].forEach(lane=>{
+          const list=project.members.filter(member=>member.lane===lane);
+          $("#lane-"+lane).innerHTML=list.map(member=>{
+            const animation=entered[member.id];
+            const from=animation?({left:-24,on:0,right:24}[animation.from]||0):0;
+            return `<div class="cast-card ${selectedMember===member.id?"selected":""} ${animation?"enter-"+animation.style:""}" style="--motion:${animation?.duration||.55}s;--from-x:${from}px" data-cast="${member.id}" tabindex="0" aria-label="${escapeHtml(member.name)}, ${laneNames[lane]}"><span class="name">${escapeHtml(member.name)}</span><span class="role">${escapeHtml(member.tag||"")}</span></div>`;
+          }).join("");
+        });
+        const beat=timelineBeatAtAudioTime(player.currentTime||0),pos=positionAtBeat(beat),tempo=bpmAtBeat(beat),meter=meterAtBeat(beat),section=sectionAt(beat);
+        const noteGlyph=tempo.dotted?"♩.":({1:"𝅝",2:"𝅗𝅥",4:"♩",8:"♪",16:"𝅘𝅥𝅯",32:"𝅘𝅥𝅰"}[tempo.note]||"♩");
+        $("#monitorSong").textContent=project.trackTitle||project.name;
+        $("#monitorTempo").textContent=`${tempo.bpm} ${noteGlyph} · ${meter.numerator}/${meter.denominator}`;
+        $("#meterNavValue").textContent=`${meter.numerator}/${meter.denominator}`;
+        $("#monitorTime").textContent=`${Math.floor((player.currentTime||0)/60)}:${String(Math.floor((player.currentTime||0)%60)).padStart(2,"0")}.${Math.floor(((player.currentTime||0)%1)*10)}`;
+        $("#monitorBeat").textContent=`${pos.bar} | ${pos.beat}`;
+        $("#monitorSection").textContent=section?section.name:"—";
+        ["L","R"].forEach(side=>renderMonitorCue(side,beat));
+        const now=player.currentTime||0,currentLyric=lyrics.filter(line=>line.begin<=now).slice(-1)[0],nextLyric=lyrics.find(line=>line.begin>now);
+        setKaraokeLine($("#lyricNow"),currentLyric,now,true);
+        setKaraokeLine($("#lyricNext"),nextLyric,now,false);
+        const brand=$("#monitorBrand"),mode=project.watermarkMode||"text",position=project.watermarkPosition||"bottom-right";
+        const logo=project.watermarkLogo?`<img src="${project.watermarkLogo}" alt="Watermark logo">`:"";
+        const text=escapeHtml(project.watermarkText||"").replace(/\n/g,"<br>");
+        brand.innerHTML=(mode==="logo"||mode==="both"?logo:"")+(mode==="text"||mode==="both"?`<span class="monitor-brand-text">${text}</span>`:"");
+        brand.className=`monitor-brand watermark-${position.split("-")[0]} watermark-${position.split("-")[1]} ${mode==="text"?"watermark-text-only":"watermark-with-logo"}`;
+        brand.style.setProperty("--watermark-scale",String(project.watermarkScale||1));
+        brand.style.opacity=String(project.watermarkOpacity||.85);
+        applyMonitorSettings();
+      }
+      function loadWatermarkLogo() {
+        watermarkLogoImage=null;
+        if(!project.watermarkLogo)return Promise.resolve();
+        return new Promise(resolve=>{
+          const image=new Image();
+          image.onload=()=>{watermarkLogoImage=image;resolve();};
+          image.onerror=()=>resolve();
+          image.src=project.watermarkLogo;
+        });
+      }
+      function totalBars() {
+        const eventBars=[...project.cues,...project.moves,...project.tempoChanges,...project.meterChanges].map(item=>Number(item.bar)||1);
+        if(project.audioName)eventBars.push(positionAtBeat(Number(project.audioOffsetBeats||0)).bar);
+        project.cues.forEach(cue=>eventBars.push(positionAtBeat(cueExpiryBeat(cue)).bar));
+        project.sections.forEach(section=>eventBars.push(section.bar,section.outBar));
+        if(Number.isFinite(player.duration)&&player.duration>0)eventBars.push(positionAtBeat(timelineBeatAtAudioTime(player.duration)).bar+2);
+        return Math.max(12,timelineEndBar,...eventBars.map(n=>n+2));
+      }
+      function clip(kind,item,left,width,text) {
+        return `<button class="clip ${kind}" data-event-kind="${kind}" data-event-id="${item.id}" style="left:${left}px;width:${Math.max(26,width)}px" aria-label="${escapeHtml(text)}">${escapeHtml(text)}</button>`;
+      }
+      const trackKinds=[["audio","Audio"],["cueL","Left cues"],["cueR","Right cues"],["move","Cast movement"],["tempo","Tempo"],["meter","Meter"],["section","Sections"]];
+      function updateTimelineNavigator() {
+        const viewport=$("#timelineViewport"),inner=$("#timelineInner"),track=$("#timelineNavigatorTrack"),window=$("#timelineNavigatorWindow");
+        if(!viewport.clientWidth||!track.clientWidth)return;
+        const contentWidth=Math.max(1,inner.scrollWidth-112),visibleWidth=Math.max(1,viewport.clientWidth-112);
+        const trackWidth=track.clientWidth,scrollRange=Math.max(0,contentWidth-visibleWidth);
+        const windowWidth=Math.min(trackWidth,Math.max(18,trackWidth*visibleWidth/contentWidth));
+        const windowRange=Math.max(0,trackWidth-windowWidth);
+        const left=scrollRange?windowRange*clamp(viewport.scrollLeft/scrollRange,0,1):0;
+        window.style.left=left+"px";window.style.width=windowWidth+"px";
+      }
+      function renderTimeline() {
+        const zoom=timelineZoom,viewportWidth=$("#timelineViewport").clientWidth;
+        if(viewportWidth)timelineEndBar=Math.max(timelineEndBar,Math.ceil(viewportWidth/(project.numerator*zoom))+12);
+        const count=totalBars(),barMap=bars(count),startBeat=timelineStartBeat();
+        const rulerBars=startBeat<0?[{bar:0,start:startBeat,num:project.numerator,den:project.denominator},...barMap]:barMap;
+        const last=barMap[count-1],endBeat=last.start+last.num,pixels=(endBeat-startBeat)*zoom;
+        $("#timelineInner").style.width=(112+pixels)+"px";
+        const gridLines=rulerBars.map(row=>`<i class="bar-line" style="left:${(row.start-startBeat)*zoom}px"></i>${Array.from({length:row.num},(_,i)=>`<i class="beat-line" style="left:${(row.start+i-startBeat)*zoom}px"></i>`).join("")}`).join("");
+        const labeledLines=rulerBars.map(row=>`<i class="bar-line" style="left:${(row.start-startBeat)*zoom}px"><b class="bar-label">${row.bar}</b></i>${Array.from({length:row.num},(_,i)=>`<i class="beat-line" style="left:${(row.start+i-startBeat)*zoom}px"><b class="beat-label">${i+1}</b></i>`).join("")}`).join("");
+        $("#rulerBody").style.width=pixels+"px";$("#rulerBody").innerHTML=labeledLines;
+        $("#timelineTracks").innerHTML=trackKinds.map(([kind,label])=>{
+          let items="";
+          if(kind==="audio"&&project.audioName){const length=Number.isFinite(player.duration)&&player.duration>0?beatAtSeconds(player.duration):project.numerator;items=`<button class="clip audio" data-audio-clip type="button" style="left:${(Number(project.audioOffsetBeats||0)-startBeat)*zoom}px;width:${Math.max(zoom,length*zoom)}px" title="Drag to align audio" aria-label="Drag to align audio">${escapeHtml(project.audioName)}</button>`;}
+          if(kind==="cueL"||kind==="cueR"){
+            const side=kind==="cueL"?"L":"R";
+            items=project.cues.filter(item=>item.side===side).map(item=>clip("cue",item,(eventBeat("cue",item)-startBeat)*zoom,Math.max(zoom,(cueExpiryBeat(item)-eventBeat("cue",item))*zoom),`${cueTitle(item)} · ${item.bar}.${item.beat} → ${item.expiresBar||positionAtBeat(cueExpiryBeat(item)).bar}.${item.expiresBeat||positionAtBeat(cueExpiryBeat(item)).beat}`)).join("");
+          }
+          if(kind==="move")items=project.moves.map(item=>clip("move",item,(eventBeat(kind,item)-startBeat)*zoom,(Number(item.length)||1)*zoom,`${item.target==="all"?"All":project.members.find(m=>String(m.id)===String(item.target))?.name||item.tag||"Cast"} → ${laneNames[item.lane]} · ${item.bar}.${item.beat}`)).join("");
+          if(kind==="tempo")items=project.tempoChanges.map(item=>clip("tempo",item,(eventBeat(kind,item)-startBeat)*zoom,zoom,`${item.bpm} ${noteLabel(item.note,item.dotted)} · ${item.bar}.${item.beat}`)).join("");
+          if(kind==="meter")items=project.meterChanges.map(item=>clip("meter",item,(eventBeat(kind,item)-startBeat)*zoom,zoom,`${item.numerator}/${item.denominator} · bar ${item.bar}`)).join("");
+          if(kind==="section")items=project.sections.map(item=>clip("section",item,(beatAtPosition(item.bar,item.beat)-startBeat)*zoom,(beatAtPosition(item.outBar,item.outBeat)-beatAtPosition(item.bar,item.beat))*zoom,item.name)).join("");
+          return `<div class="timeline-track" data-kind="${kind}"><div class="track-label"><i class="track-dot"></i>${label}</div><div class="track-body" data-lane-kind="${kind}" style="width:${pixels}px">${gridLines}${items}</div></div>`;
+        }).join("");
+        const beat=timelineBeatAtAudioTime(player.currentTime||0);
+        $("#playhead").style.left=(112+(beat-startBeat)*zoom)+"px";
+        updateTimelineNavigator();
+      }
+      function renderDialogs() {
+        $("#trackTitle").value=project.trackTitle||project.name;$("#audioFileLabel").textContent=project.audioName?(audioUrl?project.audioName:`${project.audioName} · reselect after reload`):"Audio is stored locally in this browser session; choose it again after reloading.";
+        $("#baseBpm").value=project.bpm;$("#baseNote").value=String(project.bpmNote);$("#baseDotted").checked=project.bpmDotted;
+        $("#baseNumerator").value=project.numerator;$("#baseDenominator").value=project.denominator;$("#tempoEnabled").checked=project.tempoEnabled;$("#meterEnabled").checked=project.meterEnabled;
+        $("#previewTarget").innerHTML=`<option value="">No text selected</option>${monitorTextTargetIds.map(id=>`<option value="${id}" ${id===selectedMonitorTextTarget?"selected":""}>${monitorTextTargets[id].label}</option>`).join("")}`;
+        loadTextAppearanceControls();
+        $("#watermarkText").value=project.watermarkText||"";
+        $("#watermarkMode").value=project.watermarkMode||"text";
+        $("#watermarkPosition").value=project.watermarkPosition||"bottom-right";
+        $("#watermarkScale").value=Math.round((project.watermarkScale||1)*100);
+        $("#watermarkScaleValue").value=$("#watermarkScale").value+"%";
+        $("#watermarkOpacity").value=Math.round((project.watermarkOpacity||.85)*100);
+        $("#watermarkOpacityValue").value=$("#watermarkOpacity").value+"%";
+        $("#watermarkLogoName").textContent=project.watermarkLogoName||"No logo uploaded";
+        updateWatermarkPreview();
+        $("#volumeInput").value=project.volume;$("#loopInput").checked=project.loop;$("#followInput").checked=project.follow;
+        const cueRows=side=>project.cues.filter(item=>item.side===side).sort((a,b)=>eventBeat("cue",a)-eventBeat("cue",b)).map(item=>{const expiry=positionAtBeat(cueExpiryBeat(item));return `<div class="cue-row"><div class="row-copy"><strong>${escapeHtml(cueTitle(item))}</strong><small>SHOW ${item.bar}.${item.beat} → CLEAR ${item.expiresBar||expiry.bar}.${item.expiresBeat||expiry.beat}</small></div><button class="btn small" data-edit-kind="cue" data-edit-id="${item.id}" type="button">Edit</button></div>`;}).join("")||'<div class="row-empty">No cues for this side yet.</div>';
+        $("#cueListLeft").innerHTML=cueRows("L");$("#cueListRight").innerHTML=cueRows("R");
+        $("#tempoList").innerHTML=project.tempoChanges.length?project.tempoChanges.map(item=>`<div class="list-row"><div class="row-copy"><strong>${item.bpm} BPM · ${noteLabel(item.note,item.dotted)}</strong><small>BAR ${item.bar} · BEAT ${item.beat}</small></div><button class="btn small" data-edit-kind="tempo" data-edit-id="${item.id}" type="button">Edit</button></div>`).join(""):'<div class="row-empty">No tempo changes.</div>';
+        $("#meterList").innerHTML=project.meterChanges.length?project.meterChanges.map(item=>`<div class="list-row"><div class="row-copy"><strong>${item.numerator}/${item.denominator}</strong><small>FROM BAR ${item.bar}</small></div><button class="btn small" data-edit-kind="meter" data-edit-id="${item.id}" type="button">Edit</button></div>`).join(""):'<div class="row-empty">No meter changes.</div>';
+        $("#sectionList").innerHTML=project.sections.length?project.sections.map(item=>`<div class="list-row"><div class="row-copy"><strong>${escapeHtml(item.name)}</strong><small>${item.bar}.${item.beat} → ${item.outBar}.${item.outBeat}</small></div><button class="btn small" data-edit-kind="section" data-edit-id="${item.id}" type="button">Edit</button></div>`).join(""):'<div class="row-empty">No sections. Add one to label parts of the song.</div>';
+        $("#memberList").innerHTML=project.members.length?project.members.map(member=>`<div class="member-row"><div class="row-copy"><strong>${escapeHtml(member.name)}</strong><small>${escapeHtml(member.tag||"No tag")}</small></div><select data-member-lane="${member.id}" aria-label="Position for ${escapeHtml(member.name)}">${Object.keys(laneNames).map(lane=>`<option value="${lane}" ${member.lane===lane?"selected":""}>${laneNames[lane]}</option>`).join("")}</select><button class="btn small" data-select-member="${member.id}" type="button">Edit</button><button class="btn small danger-text" data-remove-member="${member.id}" type="button">×</button></div>`).join(""):'<div class="row-empty">Add cast members to this project.</div>';
+        $("#moveList").innerHTML=project.moves.length?project.moves.map(item=>`<div class="list-row"><div class="row-copy"><strong>${item.target==="all"?"Everyone":project.members.find(m=>String(m.id)===String(item.target))?.name||"Cast"} → ${laneNames[item.lane]}</strong><small>BAR ${item.bar} · BEAT ${item.beat} · ${item.length} BEATS · ${item.animation}</small></div><button class="btn small" data-edit-kind="move" data-edit-id="${item.id}" type="button">Edit</button></div>`).join(""):'<div class="row-empty">No cast movements yet.</div>';
+      }
+      function loadTextAppearanceControls() {
+        const disabled=!selectedMonitorTextTarget;
+        ["previewFont","monitorTextSize","previewTextColor","previewWeight","previewStyle","previewCaps","previewGlow","resetTextSize"].forEach(id=>$("#"+id).disabled=disabled);
+        if(disabled){$("#monitorTextSizeValue").value="—";return;}
+        const style=monitorTextStyleFor(selectedMonitorTextTarget);
+        $("#previewFont").value=style.font;
+        $("#monitorTextSize").value=Math.round(style.scale*100);
+        $("#monitorTextSizeValue").value=$("#monitorTextSize").value+"%";
+        $("#previewTextColor").value=style.color;
+        $("#previewWeight").value=String(style.weight);
+        $("#previewStyle").value=style.style;
+        $("#previewCaps").checked=style.caps;
+        $("#previewGlow").checked=style.glow;
+      }
+      function updateWatermarkPreview() {
+        const mode=$("#watermarkMode").value,logo=project.watermarkLogo;
+        const text=escapeHtml($("#watermarkText").value||"").replace(/\n/g,"<br>");
+        $("#watermarkPreview").innerHTML=(mode==="logo"||mode==="both")&&logo?`<img src="${logo}" alt="Logo preview">`:"";
+        if(mode==="text"||mode==="both")$("#watermarkPreview").insertAdjacentHTML("beforeend",`<span class="watermark-preview-text">${text}</span>`);
+        if(!$("#watermarkPreview").innerHTML)$("#watermarkPreview").innerHTML='<span class="row-empty">Add text or upload a logo</span>';
+      }
+      function renderAll() { renderProjectPicker();renderMonitor();renderTimeline();renderDialogs(); }
+      function positionFields(pos) { return `<div class="field"><label for="eventBar">Measure</label><input id="eventBar" name="bar" type="number" min="1" value="${pos.bar}" required></div><div class="field"><label for="eventBeat">Beat</label><input id="eventBeat" name="beat" type="number" min="1" max="32" value="${pos.beat}" required></div>`; }
+      function closeToolDialogs() {
+        const dialog=$("#eventDialog");
+        dialog.open=false;
+        dialog.classList.remove("is-selected");
+        $("#componentInspector").classList.remove("is-editing-event");
+      }
+      function openEvent(type,item=null,pos=null,defaults={}) {
+        editingEvent=item?{type,id:item.id}: {type,id:null};
+        const place=pos|| (item?{bar:item.bar,beat:item.beat}:positionAtBeat(timelineBeatAtAudioTime(player.currentTime||0)));
+        if(place.bar<1)place.bar=1;
+        const data={...(item||{}),...defaults};
+        const startBeat=beatAtPosition(place.bar,place.beat),oneMeasureLater=positionAtBeat(startBeat+meterAtBeat(startBeat).numerator);
+        const expiresBar=Number(data.expiresBar)||oneMeasureLater.bar,expiresBeat=Number(data.expiresBeat)||oneMeasureLater.beat;
+        const definitions={
+          cue:["Stage cue","Choose the stage manager and clear time." ,`${positionFields(place)}<div class="field"><label for="eventSide">Side</label><select id="eventSide"><option value="L" ${data.side==="L"?"selected":""}>Left</option><option value="R" ${data.side==="R"?"selected":""}>Right</option></select></div><div class="field"><label for="eventTitleText">Title</label><input id="eventTitleText" value="${escapeHtml(data.title||data.text||"")}" placeholder="Stand by for entrance" required></div><div class="field"><label for="eventText">Extra detail</label><input id="eventText" value="${escapeHtml(data.title?data.text||"": "")}" placeholder="Optional"></div><div class="field"><label for="eventExpiryBar">Clear · measure</label><input id="eventExpiryBar" type="number" min="1" value="${expiresBar}" required></div><div class="field"><label for="eventExpiryBeat">Clear · beat</label><input id="eventExpiryBeat" type="number" min="1" max="32" value="${expiresBeat}" required></div>`],
+          move:["Cast movement","Choose a performer or role, destination, entrance animation, and duration." ,`${positionFields(place)}<div class="field"><label for="eventTarget">Cast member</label><select id="eventTarget"><option value="all" ${data.target==="all"?"selected":""}>Everyone (optional role filter)</option>${project.members.map(member=>`<option value="${member.id}" ${String(data.target)===String(member.id)?"selected":""}>${escapeHtml(member.name)}</option>`).join("")}</select></div><div class="field"><label for="eventTag">Role / tag filter</label><input id="eventTag" value="${escapeHtml(data.tag||"")}" placeholder="e.g. Ensemble"></div><div class="field"><label for="eventDestination">Move to</label><select id="eventDestination">${Object.keys(laneNames).map(lane=>`<option value="${lane}" ${data.lane===lane?"selected":""}>${laneNames[lane]}</option>`).join("")}</select></div><div class="field"><label for="eventAnimation">Animation</label><select id="eventAnimation">${["slide","fade","pop"].map(style=>`<option value="${style}" ${data.animation===style?"selected":""}>${style[0].toUpperCase()+style.slice(1)}</option>`).join("")}</select></div><div class="field"><label for="eventLength">Animation length (beats)</label><input id="eventLength" type="number" min=".25" max="32" step=".25" value="${data.length||1}"></div>`],
+          tempo:["Tempo change","Set the BPM and its note reference at a musical position." ,`${positionFields(place)}<div class="field"><label for="eventBpm">BPM value</label><input id="eventBpm" type="number" min="20" max="300" value="${data.bpm||project.bpm}" required></div><div class="field"><label for="eventNote">BPM note value</label><select id="eventNote">${[1,2,4,8,16,32].map(n=>`<option value="${n}" ${Number(data.note||project.bpmNote)===n?"selected":""}>${({1:"Whole",2:"Half",4:"Quarter",8:"Eighth",16:"Sixteenth",32:"Thirty-second"})[n]} note</option>`).join("")}</select><label class="inline-field"><input id="eventDotted" type="checkbox" ${data.dotted?"checked":""}> Dotted</label></div>`],
+          meter:["Meter change","Starts at the first beat of the selected measure." ,`<div class="field"><label for="eventBar">Starts · measure</label><input id="eventBar" type="number" min="1" value="${place.bar}" required></div><div class="field"><label for="eventNumerator">Numerator</label><input id="eventNumerator" type="number" min="1" max="32" value="${data.numerator||project.numerator}" required></div><div class="field"><label for="eventDenominator">Denominator</label><input id="eventDenominator" type="number" min="1" max="64" value="${data.denominator||project.denominator}" required></div>`],
+          section:["Song section","Define a named block by its in and out measure and beat." ,`${positionFields(place)}<div class="field"><label for="eventOutBar">Out · measure</label><input id="eventOutBar" type="number" min="1" value="${data.outBar||positionAtBeat(startBeat+16).bar}" required></div><div class="field"><label for="eventOutBeat">Out · beat</label><input id="eventOutBeat" type="number" min="1" max="32" value="${data.outBeat||positionAtBeat(startBeat+16).beat}" required></div><div class="field"><label for="eventText">Section name</label><input id="eventText" value="${escapeHtml(data.name||"New section")}" required></div>`]
+        };
+        const def=definitions[type]; if(!def)return;
+        $("#eventTitle").textContent=(item?"Edit ":"Add ")+def[0].toLowerCase();$("#eventDescription").textContent=def[1];$("#eventFields").innerHTML=def[2];
+        $("#deleteEvent").classList.toggle("hidden",!item);
+        closeToolDialogs();
+        const panelId={cue:"cuesDialog",move:"castDialog",tempo:"tempoDialog",meter:"meterDialog",section:"sectionsDialog"}[type];
+        eventBackPanelId=panelId||null;
+        if(panelId)selectComponentPanel(panelId);
+        $("#componentInspector").classList.add("is-editing-event");
+        $("#eventDialog").open=true;
+        $("#eventDialog").classList.add("is-selected");
+      }
+      function findEvent(type,id) { const key={cue:"cues",move:"moves",tempo:"tempoChanges",meter:"meterChanges",section:"sections"}[type];return project[key].find(item=>String(item.id)===String(id)); }
+      function deleteEvent(type,id) { const key={cue:"cues",move:"moves",tempo:"tempoChanges",meter:"meterChanges",section:"sections"}[type];project[key]=project[key].filter(item=>String(item.id)!==String(id));saveWorkspace();renderAll(); }
+      function saveEvent(event) {
+        event.preventDefault(); const type=editingEvent.type,bar=Math.max(1,Number($("#eventBar").value)||1);
+        const beatInput=$("#eventBeat"); let beat=beatInput?Math.max(1,Number(beatInput.value)||1):1;
+        const currentMeter=bars(Math.max(160,bar))[bar-1]||bars()[0];
+        if(type!=="meter"&&beat>currentMeter.num){showToast(`This measure has ${currentMeter.num} beats.`);return;}
+        let item={id:editingEvent.id||nextId++,bar,beat};
+        if(type==="cue"){
+          const expiresBar=Math.max(1,Number($("#eventExpiryBar").value)||bar),expiresBeat=Math.max(1,Number($("#eventExpiryBeat").value)||1),expiryMeasure=bars(Math.max(160,expiresBar))[expiresBar-1];
+          item.side=$("#eventSide").value;item.title=$("#eventTitleText").value.trim();item.text=$("#eventText").value.trim();item.expiresBar=expiresBar;item.expiresBeat=expiresBeat;
+          if(!item.title){showToast("Enter a notification title.");return;}
+          if(!expiryMeasure||expiresBeat>expiryMeasure.num){showToast("Choose a valid clear measure and beat.");return;}
+          if(beatAtPosition(expiresBar,expiresBeat)<=beatAtPosition(bar,beat)){showToast("The clear time must be after the cue starts.");return;}
+        }
+        if(type==="move"){item.target=$("#eventTarget").value;item.tag=$("#eventTag").value.trim();item.lane=$("#eventDestination").value;item.animation=$("#eventAnimation").value;item.length=Math.max(.25,Number($("#eventLength").value)||1);}
+        if(type==="tempo"){item.bpm=Math.max(20,Math.min(300,Number($("#eventBpm").value)||project.bpm));item.note=Number($("#eventNote").value);item.dotted=$("#eventDotted").checked;}
+        if(type==="meter"){item.bar=bar;item.numerator=Math.max(1,Math.min(32,Number($("#eventNumerator").value)||4));item.denominator=Number($("#eventDenominator").value)||4;item.beat=1;}
+        if(type==="section"){
+          const outBar=Math.max(1,Number($("#eventOutBar").value)||bar),outBeat=Math.max(1,Number($("#eventOutBeat").value)||1),outMeter=bars(Math.max(160,outBar))[outBar-1];
+          if(!outMeter||outBeat>outMeter.num){showToast("Choose a valid section out measure and beat.");return;}
+          if(beatAtPosition(outBar,outBeat)<=beatAtPosition(bar,beat)){showToast("The section out point must follow its in point.");return;}
+          item.name=$("#eventText").value.trim();item.outBar=outBar;item.outBeat=outBeat;item.length=beatAtPosition(outBar,outBeat)-beatAtPosition(bar,beat);
+          if(!item.name){showToast("Enter a section name.");return;}
+        }
+        const key={cue:"cues",move:"moves",tempo:"tempoChanges",meter:"meterChanges",section:"sections"}[type];
+        if(editingEvent.id){const index=project[key].findIndex(x=>String(x.id)===String(editingEvent.id));if(index>=0)project[key][index]=item;else project[key].push(item);}else project[key].push(item);
+        saveWorkspace();closeToolDialogs();renderAll();
+      }
+      function findDueEvents(oldBeat,newBeat) {
+        if(newBeat<oldBeat)return;
+        const events=[];
+        project.cues.forEach(item=>events.push({type:"cue",item,beat:eventBeat("cue",item)}));
+        project.moves.forEach(item=>events.push({type:"move",item,beat:eventBeat("move",item)}));
+        events.filter(event=>event.beat>oldBeat&&event.beat<=newBeat).sort((a,b)=>a.beat-b.beat).forEach(event=>{
+          if(event.type==="cue")showToast(`${event.item.side==="L"?"LEFT":"RIGHT"} STAGE · ${cueTitle(event.item)}`);
+          else {
+            const from={};
+            project.members.forEach(member=>{
+              const matches=(event.item.target==="all"||String(event.item.target)===String(member.id))&&(!event.item.tag||member.tag.toLowerCase()===event.item.tag.toLowerCase());
+              if(matches){from[member.id]={from:member.lane,style:event.item.animation||"slide",duration:Math.max(.15,event.item.length*secondsPerBeat(event.beat))};member.lane=event.item.lane;}
+            });
+            animations=from;renderMonitor(from);setTimeout(()=>{animations={};renderMonitor();},Math.max(250,...Object.values(from).map(x=>x.duration*1000)));
+            if(Object.keys(from).length)showToast(`Cast movement · ${laneNames[event.item.lane]}`);
+          }
+        });
+      }
+      function openDialog(id){
+        const dialog=$("#"+id);if(!dialog)return;
+        if(componentPanelMeta[id]){selectComponentPanel(id);return;}
+        if(id==="projectDialog"||id==="exportDialog"||id==="accountDialog"||id==="helpDialog"){closeToolDialogs();if(!dialog.open)dialog.showModal();return;}
+        closeToolDialogs();if(!dialog.open)dialog.show();
+      }
+      function openProjectDialog(mode="new") {
+        projectDialogMode=mode;
+        const rename=mode==="rename";
+        $("#projectDialogTitle").textContent=rename?"Rename project":"New project";
+        $("#projectDialogDescription").textContent=rename?"Change the name used on the landing page and in exports.":"Create a separate cue sheet, cast, and timeline.";
+        $("#projectSubmit").textContent=rename?"Save name":"Create project";
+        $("#projectName").value=rename?project.name:"";
+        openDialog("projectDialog");
+      }
+      function updatePlayhead(){const beat=timelineBeatAtAudioTime(player.currentTime||0);$("#playhead").style.left=(112+(beat-timelineStartBeat())*timelineZoom)+"px";}
+      function keepPlayheadVisible(beat) {
+        const viewport=$("#timelineViewport"),x=112+(beat-timelineStartBeat())*timelineZoom,left=viewport.scrollLeft,width=viewport.clientWidth;
+        if(x<left+112||x>left+width-40)viewport.scrollLeft=Math.max(0,x-width*.5);
+      }
+      function followPlayhead(beat) {
+        if(!project.follow||scrubbing)return;
+        const viewport=$("#timelineViewport"),x=112+(beat-timelineStartBeat())*timelineZoom,left=viewport.scrollLeft,width=viewport.clientWidth;
+        if(x<left+112||x>left+width-100)viewport.scrollLeft=Math.max(0,x-width*.35);
+      }
+      function playbackFrameTick() {
+        updatePlayhead();
+        if(!player.paused){followPlayhead(timelineBeatAtAudioTime(player.currentTime||0));playbackFrame=requestAnimationFrame(playbackFrameTick);}
+        else playbackFrame=0;
+      }
+      function startPlaybackFrame() { if(!playbackFrame)playbackFrame=requestAnimationFrame(playbackFrameTick); }
+      function stopPlaybackFrame() { if(playbackFrame)cancelAnimationFrame(playbackFrame);playbackFrame=0;updatePlayhead(); }
+      function seekToBeat(beat) {
+        if(!player.src){showToast("Choose an audio file before scrubbing.");return;}
+        const target=Number(beat)||0,seconds=Math.max(0,secondsAtBeat(target-Number(project.audioOffsetBeats||0)));
+        player.currentTime=Number.isFinite(player.duration)?Math.min(seconds,player.duration):seconds;
+        lastBeat=timelineBeatAtAudioTime(player.currentTime||0);renderMonitor();updatePlayhead();keepPlayheadVisible(lastBeat);
+      }
+      function togglePlayback() {
+        if(!player.src){showToast("Choose an audio file first.");openDialog("audioDialog");return;}
+        if(player.paused){if(player.ended)player.currentTime=0;player.play().catch(error=>showToast("Playback failed: "+error.message));}
+        else player.pause();
+      }
+      function loadProject(next) {
+        if(!next||next.id===project.id)return;
+        if(audioUrl)audioSources.set(project.id,audioUrl);
+        lyricSources.set(project.id,lyrics);
+        player.pause();project=next;workspace.activeId=project.id;selectedMember=null;lyrics=[];lastBeat=-1;timelineEndBar=12;
+        audioUrl=audioSources.get(project.id)||null;
+        lyrics=lyricSources.get(project.id)||[];
+        if(audioUrl)player.src=audioUrl;else player.removeAttribute("src");
+        player.load();renderAll();saveWorkspace();showEditor();
+      }
+
+      renderAll();saveWorkspace();showLanding();
+      $("#landingNewProject").addEventListener("click",()=>openProjectDialog("new"));
+      $("#homeButton").addEventListener("click",showLanding);
+      $("#projectCards").addEventListener("click",event=>{
+        const button=event.target.closest("[data-open-project]");if(!button)return;
+        const next=workspace.projects.find(item=>item.id===button.dataset.openProject);if(!next)return;
+        if(next.id!==project.id)loadProject(next);else{renderAll();showEditor();}
+      });
+      $("#projectForm").addEventListener("submit",event=>{
+        event.preventDefault();const name=$("#projectName").value.trim();if(!name){showToast("Enter a project name.");return;}
+        if(projectDialogMode==="rename"){
+          project.name=name;$("#projectDialog").close();saveWorkspace();renderAll();showToast("Project renamed.");return;
+        }
+        const next=seedProject(name,false);workspace.projects.push(next);$("#projectDialog").close();$("#projectName").value="";loadProject(next);renderProjectPicker();showEditor();
+      });
+      function saveProjectFile() {
+        const blob=new Blob([JSON.stringify(project,null,2)],{type:"application/json"});
+        const link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download=(project.name||"cueframe").replace(/[^\w.-]+/g,"-")+".cueframe.json";link.click();
+        setTimeout(()=>URL.revokeObjectURL(link.href),1500);showToast("Project file saved.");
+      }
+      function duplicateCurrentProject() {
+        const copy=JSON.parse(JSON.stringify(project));copy.id=crypto.randomUUID();copy.name=project.name+" Copy";copy.driveFileId="";
+        workspace.projects.push(copy);saveWorkspace();loadProject(copy);showToast("Project duplicated.");
+      }
+      $("#projectFile").addEventListener("change",async event=>{
+        const file=event.target.files?.[0];if(!file)return;
+        try{
+          const imported=JSON.parse(await file.text());
+          if(!imported||typeof imported!=="object"||!Array.isArray(imported.members)||!Array.isArray(imported.cues))throw new Error("This is not a valid cueframe project.");
+          imported.id=crypto.randomUUID();imported.name=imported.name||file.name.replace(/\.json$/i,"");imported.driveFileId="";
+          workspace.projects.push(imported);saveWorkspace();loadProject(imported);showToast("Project imported.");
+        }catch(error){showToast(error.message||"Could not import that project.");}
+        event.target.value="";
+      });
+      function renderAccountStatus() {
+        $("#accountDot").classList.toggle("signed-in",!!googleUser);
+        $("#accountButtonLabel").textContent=googleUser?.email||"Sign in";
+        $("#accountStatus").textContent=googleUser?`${googleUser.email} · Gmail account`:googleAccessToken?"Signed in":"Not signed in";
+        $("#googleSignOut").disabled=!googleAccessToken;
+      }
+      function initializeGoogleAuth() {
+        const clientId=$("#googleClientId").value.trim()||GOOGLE_DEFAULT_CLIENT_ID;
+        if(!clientId||!window.google?.accounts?.oauth2)return false;
+        localStorage.setItem("cueframe-google-client-id",clientId);
+        googleTokenClient=window.google.accounts.oauth2.initTokenClient({
+          client_id:clientId,
+          scope:"openid email profile https://www.googleapis.com/auth/drive.file",
+          callback:async response=>{
+            if(response.error){showToast(response.error_description||"Google sign-in failed.");return;}
+            googleAccessToken=response.access_token;
+            try{
+              const userResponse=await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:`Bearer ${googleAccessToken}`}});
+              if(!userResponse.ok)throw new Error("Could not read the Google account.");
+              googleUser=await userResponse.json();
+              if(!/@(gmail\.com|googlemail\.com)$/i.test(googleUser.email||"")){googleAccessToken=null;googleUser=null;throw new Error("Use a Gmail account.");}
+              renderAccountStatus();renderLanding();
+              if($("#accountDialog").open)$("#accountDialog").close();
+              showLanding();
+              try{await loadDriveProjects();}catch(error){showToast(error.message||"Signed in, but Google Drive projects could not be loaded.");}
+              showToast("Signed in with Gmail.");
+            }catch(error){googleAccessToken=null;googleUser=null;renderAccountStatus();showToast(error.message||"Google sign-in failed.");}
+          }
+        });
+        return true;
+      }
+      async function saveProjectToDrive() {
+        if(!googleAccessToken){showToast("Sign in with Gmail first.");return;}
+        const boundary="cueframe_"+Date.now(),metadata={name:`cueframe-${(project.name||"project").replace(/[^\w.-]+/g,"-")}.json`,mimeType:"application/json",appProperties:{cueframeProject:"true"}};
+        const body=`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(project)}\r\n--${boundary}--`;
+        const url=project.driveFileId
+          ?`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(project.driveFileId)}?uploadType=multipart&fields=id,name`
+          :"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name";
+        const response=await fetch(url,{method:project.driveFileId?"PATCH":"POST",headers:{Authorization:`Bearer ${googleAccessToken}`,"Content-Type":`multipart/related; boundary=${boundary}`},body});
+        if(!response.ok)throw new Error("Could not save to Google Drive.");
+        const file=await response.json();project.driveFileId=file.id;saveWorkspace();renderAccountStatus();showToast("Project saved to your account.");
+      }
+      async function loadDriveProjects() {
+        if(!googleAccessToken){showToast("Sign in with Gmail first.");return;}
+        const query=encodeURIComponent("name contains 'cueframe-' and trashed=false");
+        const response=await fetch(`https://www.googleapis.com/drive/v3/files?q=${query}&spaces=drive&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc`,{headers:{Authorization:`Bearer ${googleAccessToken}`}});
+        if(!response.ok)throw new Error("Could not read Google Drive projects.");
+        const data=await response.json();
+        $("#accountProjectList").innerHTML=data.files?.length?data.files.map(file=>`<div class="account-project-row"><span>${escapeHtml(file.name)}</span><button class="btn small" data-drive-id="${escapeHtml(file.id)}" type="button">Open</button></div>`).join(""):'<div class="row-empty">No cueframe projects in Google Drive.</div>';
+      }
+      async function loadDriveProject(id) {
+        if(!googleAccessToken){showToast("Sign in with Gmail first.");return;}
+        const response=await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`,{headers:{Authorization:`Bearer ${googleAccessToken}`}});
+        if(!response.ok)throw new Error("Could not open that account project.");
+        const imported=await response.json();imported.id=crypto.randomUUID();imported.driveFileId=id;
+        workspace.projects.push(imported);saveWorkspace();loadProject(imported);$("#accountDialog").close();showToast("Account project opened.");
+      }
+      $("#googleClientId").value=localStorage.getItem("cueframe-google-client-id")||GOOGLE_DEFAULT_CLIENT_ID;
+      async function startGoogleSignIn() {
+        if(!initializeGoogleAuth()){
+          await new Promise(resolve=>setTimeout(resolve,800));
+          if(!initializeGoogleAuth()){showToast("Google sign-in is still loading. Try again.");return;}
+        }
+        googleTokenClient.requestAccessToken({prompt:"consent"});
+      }
+      $("#googleSignIn").addEventListener("click",startGoogleSignIn);
+      $("#landingSignIn").addEventListener("click",startGoogleSignIn);
+      $("#googleClientId").addEventListener("change",()=>{localStorage.setItem("cueframe-google-client-id",$("#googleClientId").value.trim());googleTokenClient=null;});
+      $("#googleSignOut").addEventListener("click",()=>{if(googleAccessToken&&window.google?.accounts?.oauth2)window.google.accounts.oauth2.revoke(googleAccessToken,()=>{});googleAccessToken=null;googleUser=null;renderAccountStatus();$("#accountProjectList").innerHTML='<div class="row-empty">Sign in to see account projects.</div>';$("#accountDialog").close();renderLanding();showLanding();});
+      $("#accountSave").addEventListener("click",()=>saveProjectToDrive().catch(error=>showToast(error.message||"Could not save the project.")));
+      $("#accountLoad").addEventListener("click",()=>loadDriveProjects().catch(error=>showToast(error.message||"Could not load account projects.")));
+      $("#accountProjectList").addEventListener("click",event=>{const button=event.target.closest("[data-drive-id]");if(button)loadDriveProject(button.dataset.driveId).catch(error=>showToast(error.message||"Could not open the account project."));});
+      $("#accountOpen").addEventListener("click",()=>{initializeGoogleAuth();renderAccountStatus();openDialog("accountDialog");});
+      renderAccountStatus();
+      $("#topMenu").addEventListener("toggle",event=>{
+        const details=event.target;
+        if(!details.open)return;
+        $$("details",$("#topMenu")).forEach(other=>{
+          if(other!==details)other.open=false;
+        });
+      },true);
+      document.addEventListener("pointerdown",event=>{
+        if(!event.target.closest("#topMenu"))$$("details",$("#topMenu")).forEach(details=>details.open=false);
+      });
+      $$("[data-menu-action]").forEach(button=>button.addEventListener("click",()=>{
+        const action=button.dataset.menuAction;
+        if(button.closest("details"))button.closest("details").open=false;
+        if(action==="new")openProjectDialog("new");
+        else if(action==="save-as")saveProjectFile();
+        else if(action==="duplicate")duplicateCurrentProject();
+        else if(action==="import")$("#projectFile").click();
+        else if(action==="rename")openProjectDialog("rename");
+        else if(action==="export"){prepareExportRange();openDialog("exportDialog");}
+        else if(action==="help")openDialog("helpDialog");
+        else if(["audio","cues","cast","tempo","meter","sections"].includes(action))openDialog(action==="audio"?"audioDialog":action+"Dialog");
+      }));
+      $$("[data-dialog]").forEach(button=>button.addEventListener("click",()=>openDialog(button.dataset.dialog)));
+      $$("[data-close]").forEach(button=>button.addEventListener("click",()=>{
+        if(button.dataset.close==="eventDialog")closeToolDialogs();
+        else $("#"+button.dataset.close).close();
+      }));
+      $("#audioChoose").addEventListener("click",()=>$("#audioFile").click());$("#ttmlChoose").addEventListener("click",()=>$("#ttmlFile").click());
+      window.addEventListener("resize",()=>requestAnimationFrame(()=>{fitMonitor();renderTimeline();}));
+      $("#monitorFrame").addEventListener("pointerdown",event=>{
+        const handle=event.target.closest("[data-monitor-divider]");if(!handle)return;
+        event.preventDefault();monitorDividerDrag=handle.dataset.monitorDivider;event.currentTarget.setPointerCapture(event.pointerId);
+      });
+      $("#monitorFrame").addEventListener("pointermove",event=>{
+        if(!monitorDividerDrag)return;
+        if(monitorDividerDrag==="side"){
+          const rect=$("#monitorFrame").getBoundingClientRect();
+          project.monitorSideWidth=clamp((rect.right-event.clientX)/rect.width*100,15,38);
+        }else if(monitorDividerDrag==="lyrics"){
+          const rect=$("#monitorMain").getBoundingClientRect();
+          project.monitorLyricsHeight=clamp((rect.bottom-event.clientY)/rect.height*100,12,35);
+        }else if(["song","meter","clock","counts","watermark"].includes(monitorDividerDrag)){
+          const rect=$("#monitorFrame .monitor-side").getBoundingClientRect(),position=(event.clientY-rect.top)/rect.height*100;
+          if(monitorDividerDrag==="song")project.monitorSongHeight=clamp(position,12,30);
+          else if(monitorDividerDrag==="meter")project.monitorMeterHeight=clamp(position-project.monitorSongHeight,6,20);
+          else if(monitorDividerDrag==="clock")project.monitorClockHeight=clamp(position-project.monitorSongHeight-project.monitorMeterHeight,8,22);
+          else if(monitorDividerDrag==="counts")project.monitorCountsHeight=clamp(position-project.monitorSongHeight-project.monitorMeterHeight-project.monitorClockHeight,8,24);
+          else project.monitorWatermarkHeight=clamp((rect.bottom-event.clientY)/rect.height*100,8,22);
+        }else{
+          const rect=$("#monitorLanes").getBoundingClientRect(),split1=clamp(project.monitorLaneSplit1,18,64),split2=clamp(project.monitorLaneSplit2,split1+18,82),position=(event.clientX-rect.left)/rect.width*100;
+          if(monitorDividerDrag==="lane1")project.monitorLaneSplit1=clamp(position,18,split2-18);
+          else project.monitorLaneSplit2=clamp(position,split1+18,82);
+        }
+        applyMonitorSettings();
+      });
+      ["pointerup","pointercancel"].forEach(type=>$("#monitorFrame").addEventListener(type,event=>{
+        if(!monitorDividerDrag)return;
+        monitorDividerDrag=null;saveWorkspace();
+        if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);
+      }));
+      $("#trackTitle").addEventListener("input",()=>{project.trackTitle=$("#trackTitle").value;renderProjectPicker();renderMonitor();saveWorkspace();});
+      $("#audioFile").addEventListener("change",event=>{
+        const file=event.target.files?.[0];if(!file)return;if(!file.type.startsWith("audio/")){showToast("Choose an audio file.");return;}
+        if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(file);audioSources.set(project.id,audioUrl);player.src=audioUrl;project.audioName=file.name;project.trackTitle=$("#trackTitle").value||file.name.replace(/\.[^.]+$/,"");
+        $("#trackTitle").value=project.trackTitle;$("#audioFileLabel").textContent=file.name;player.load();saveWorkspace();renderAll();
+      });
+      $("#ttmlFile").addEventListener("change",async event=>{
+        const file=event.target.files?.[0];if(!file)return;
+        try{
+          const xml=new DOMParser().parseFromString(await file.text(),"application/xml");
+          if(xml.querySelector("parsererror"))throw new Error("The TTML file contains invalid XML.");
+          const parseTime=value=>{
+            if(!value)return null;
+            const match=value.trim().match(/^(\d+(?:\.\d+)?)(ms|s|m|h)$/i);
+            if(match){const n=Number(match[1]),unit=match[2].toLowerCase();return unit==="ms"?n/1000:unit==="m"?n*60:unit==="h"?n*3600:n;}
+            const parts=value.split(":").map(Number);if(parts.some(Number.isNaN))return null;
+            return parts.length===3?parts[0]*3600+parts[1]*60+parts[2]:parts.length===2?parts[0]*60+parts[1]:parts[0];
+          };
+          const parsed=Array.from(xml.querySelectorAll("p")).map(line=>{
+            const begin=parseTime(line.getAttribute("begin")||line.getAttribute("start")||"0");
+            if(begin===null)return null;
+            const end=parseTime(line.getAttribute("end")),dur=parseTime(line.getAttribute("dur"));
+            const text=line.textContent.trim();
+            if(!text)return null;
+            return {begin,end:end??(dur!==null?begin+dur:null),text};
+          }).filter(line=>line&&line.text).sort((a,b)=>a.begin-b.begin);
+          if(!parsed.length)throw new Error("No timed lyric lines were found in this TTML file.");
+          lyrics=parsed;lyricSources.set(project.id,lyrics);project.lyricName=file.name;saveWorkspace();renderMonitor();showToast(`Loaded ${parsed.length} timed lyric lines.`);
+        }catch(error){showToast(error.message||"Could not read the TTML file.");}
+      });
+      player.addEventListener("loadedmetadata",()=>{
+        project.audioDuration=Number.isFinite(player.duration)?player.duration:0;
+        project.measureCount=positionAtBeat(timelineBeatAtAudioTime(player.duration||0)).bar;
+        saveWorkspace();renderLanding();renderTimeline();renderMonitor();
+      });
+      player.addEventListener("play",()=>{lastBeat=timelineBeatAtAudioTime(player.currentTime||0)-.001;startPlaybackFrame();});
+      player.addEventListener("pause",stopPlaybackFrame);
+      player.addEventListener("timeupdate",()=>{
+        const beat=timelineBeatAtAudioTime(player.currentTime||0);
+        if(!player.paused&&lastBeat>=-1)findDueEvents(lastBeat,beat);
+        lastBeat=beat;renderMonitor();updatePlayhead();followPlayhead(beat);
+      });
+      player.addEventListener("ended",stopPlaybackFrame);
+      player.addEventListener("error",()=>showToast("This audio file could not be decoded by the browser."));
+      document.addEventListener("keydown",event=>{
+        const target=event.target,editing=target instanceof Element&&target.closest("input,textarea,select,[contenteditable=true]");
+        if(editing||$("#editorMain").classList.contains("hidden")||$("#projectDialog").open||$("#exportDialog").open)return;
+        const button=target instanceof Element&&target.closest("button");
+        if(event.code==="Space"&&!button){event.preventDefault();togglePlayback();return;}
+        if(button)return;
+        if(event.key==="ArrowLeft"||event.key==="ArrowRight"){
+          event.preventDefault();const position=timelineBeatAtAudioTime(player.currentTime||0),direction=event.key==="ArrowLeft"?-1:1;
+          const step=event.shiftKey?meterAtBeat(position).numerator:1;seekToBeat(position+direction*step);
+        }else if(event.key==="Home"){event.preventDefault();seekToBeat(0);}
+        else if(event.key==="Escape")closeToolDialogs();
+      });
+      $("#volumeInput").addEventListener("input",()=>{project.volume=Number($("#volumeInput").value);player.volume=project.volume;saveWorkspace();});
+      $("#loopInput").addEventListener("change",()=>{project.loop=$("#loopInput").checked;player.loop=project.loop;saveWorkspace();});
+      $("#followInput").addEventListener("change",()=>{project.follow=$("#followInput").checked;saveWorkspace();});
+      $("#timelineViewport").addEventListener("scroll",()=>{
+        const viewport=$("#timelineViewport");
+        if(viewport.scrollLeft+viewport.clientWidth>=viewport.scrollWidth-500){timelineEndBar+=24;renderTimeline();}
+        else updateTimelineNavigator();
+      });
+      $("#timelineViewport").addEventListener("wheel",event=>{
+        if(!event.altKey)return;
+        event.preventDefault();
+        const delta=event.deltaY||event.deltaX;if(!delta)return;
+        const viewport=$("#timelineViewport"),rect=viewport.getBoundingClientRect(),localX=event.clientX-rect.left;
+        const oldZoom=timelineZoom,startBeat=timelineStartBeat();
+        const anchorBeat=startBeat+(viewport.scrollLeft+localX-112)/oldZoom;
+        const nextZoom=clamp(oldZoom*Math.exp(-delta*.002),.25,84);
+        if(nextZoom===oldZoom)return;
+        timelineZoom=nextZoom;renderTimeline();
+        viewport.scrollLeft=112+(anchorBeat-startBeat)*timelineZoom-localX;
+      },{passive:false});
+      $("#timelineNavigator").addEventListener("pointerdown",event=>{
+        const control=event.target.closest("[data-navigator-mode]");if(!control)return;
+        event.preventDefault();
+        const viewport=$("#timelineViewport"),track=$("#timelineNavigatorTrack"),window=$("#timelineNavigatorWindow");
+        const trackWidth=track.clientWidth,contentWidth=Math.max(1,$("#timelineInner").scrollWidth-112);
+        const visibleWidth=Math.max(1,viewport.clientWidth-112),scrollRange=Math.max(0,contentWidth-visibleWidth);
+        const mode=control.dataset.navigatorMode,windowLeft=window.offsetLeft,windowWidth=window.offsetWidth;
+        const startBeat=timelineStartBeat(),startLeftBeat=startBeat+viewport.scrollLeft/timelineZoom;
+        timelineRangeDrag={pointerId:event.pointerId,mode,startX:event.clientX,windowLeft,windowWidth,trackWidth,startZoom:timelineZoom,startScroll:viewport.scrollLeft,scrollRange,startLeftBeat,startRightBeat:startLeftBeat+visibleWidth/timelineZoom};
+        event.currentTarget.setPointerCapture(event.pointerId);
+      });
+      $("#timelineNavigator").addEventListener("pointermove",event=>{
+        const drag=timelineRangeDrag;if(!drag||drag.pointerId!==event.pointerId)return;
+        const viewport=$("#timelineViewport"),track=$("#timelineNavigatorTrack"),delta=event.clientX-drag.startX;
+        if(drag.mode==="pan"){
+          const travel=Math.max(1,drag.trackWidth-drag.windowWidth);
+          viewport.scrollLeft=drag.startScroll+(drag.scrollRange?delta*drag.scrollRange/travel:0);
+          return;
+        }
+        const minimum=Math.min(18,drag.trackWidth);
+        let nextWidth=drag.windowWidth,nextLeft=drag.windowLeft;
+        if(drag.mode==="left"){
+          nextLeft=clamp(drag.windowLeft+delta,0,drag.windowLeft+drag.windowWidth-minimum);
+          nextWidth=drag.windowLeft+drag.windowWidth-nextLeft;
+        }else{
+          nextWidth=clamp(drag.windowWidth+delta,minimum,drag.trackWidth-drag.windowLeft);
+        }
+        timelineZoom=clamp(drag.startZoom*drag.windowWidth/nextWidth,.25,84);
+        renderTimeline();
+        const startBeat=timelineStartBeat(),visibleBeats=Math.max(1,viewport.clientWidth-112)/timelineZoom;
+        viewport.scrollLeft=drag.mode==="left"
+          ?(drag.startRightBeat-visibleBeats-startBeat)*timelineZoom
+          :(drag.startLeftBeat-startBeat)*timelineZoom;
+      });
+      const finishTimelineRangeDrag=event=>{
+        if(!timelineRangeDrag||timelineRangeDrag.pointerId!==event.pointerId)return;
+        timelineRangeDrag=null;
+        if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);
+      };
+      $("#timelineNavigator").addEventListener("pointerup",finishTimelineRangeDrag);
+      $("#timelineNavigator").addEventListener("pointercancel",finishTimelineRangeDrag);
+      $("#saveTempo").addEventListener("click",()=>{
+        const bpm=Number($("#baseBpm").value);
+        if(bpm<20||bpm>300){showToast("Use a BPM from 20 to 300.");return;}
+        project.bpm=bpm;project.bpmNote=Number($("#baseNote").value);project.bpmDotted=$("#baseDotted").checked;
+        project.tempoEnabled=$("#tempoEnabled").checked;
+        saveWorkspace();renderAll();
+      });
+      $("#saveMeter").addEventListener("click",()=>{
+        const num=Number($("#baseNumerator").value),den=Number($("#baseDenominator").value);
+        if(num<1||num>32||den<1||den>64){showToast("Use a numerator from 1–32 and denominator from 1–64.");return;}
+        project.numerator=num;project.denominator=den;project.meterEnabled=$("#meterEnabled").checked;
+        project.audioOffsetBeats=Math.max(-num,Number(project.audioOffsetBeats)||0);
+        saveWorkspace();renderAll();
+      });
+      $("#monitorTextSize").addEventListener("input",()=>{
+        project.monitorTextStyles[selectedMonitorTextTarget].scale=Number($("#monitorTextSize").value)/100;
+        $("#monitorTextSizeValue").value=$("#monitorTextSize").value+"%";
+        applyMonitorSettings();
+      });
+      $("#monitorTextSize").addEventListener("change",saveWorkspace);
+      $("#resetTextSize").addEventListener("click",()=>{
+        project.monitorTextStyles[selectedMonitorTextTarget]=defaultMonitorTextStyle();
+        renderDialogs();applyMonitorSettings();saveWorkspace();
+      });
+      function saveTypographySetting() {
+        project.monitorTextStyles[selectedMonitorTextTarget]={
+          font:$("#previewFont").value,
+          scale:Number($("#monitorTextSize").value)/100,
+          color:$("#previewTextColor").value,
+          weight:Number($("#previewWeight").value),
+          style:$("#previewStyle").value,
+          caps:$("#previewCaps").checked,
+          glow:$("#previewGlow").checked
+        };
+        applyMonitorSettings();saveWorkspace();
+      }
+      $("#previewTarget").addEventListener("change",()=>{
+        selectedMonitorTextTarget=$("#previewTarget").value||null;
+        loadTextAppearanceControls();
+        applyMonitorSettings();
+      });
+      ["previewFont","previewTextColor","previewWeight","previewStyle","previewCaps","previewGlow"].forEach(id=>$("#"+id).addEventListener("change",saveTypographySetting));
+      ["watermarkText","watermarkMode"].forEach(id=>$("#"+id).addEventListener("input",updateWatermarkPreview));
+      $("#watermarkScale").addEventListener("input",()=>{$("#watermarkScaleValue").value=$("#watermarkScale").value+"%";});
+      $("#watermarkOpacity").addEventListener("input",()=>{$("#watermarkOpacityValue").value=$("#watermarkOpacity").value+"%";});
+      $("#watermarkChooseLogo").addEventListener("click",()=>$("#watermarkLogoFile").click());
+      $("#watermarkLogoFile").addEventListener("change",event=>{
+        const file=event.target.files?.[0];if(!file)return;
+        if(!file.type.startsWith("image/")){showToast("Choose a PNG, JPG, SVG, or other image file.");return;}
+        if(file.size>3*1024*1024){showToast("Use a logo smaller than 3 MB.");return;}
+        const reader=new FileReader();
+        reader.addEventListener("load",()=>{
+          project.watermarkLogo=String(reader.result||"");
+          project.watermarkLogoName=file.name;
+          project.watermarkMode=project.watermarkMode==="text"?"both":project.watermarkMode;
+          saveWorkspace();renderDialogs();renderMonitor();showToast("Logo uploaded.");
+        });
+        reader.addEventListener("error",()=>showToast("Could not read that image."));
+        reader.readAsDataURL(file);
+      });
+      $("#watermarkRemoveLogo").addEventListener("click",()=>{
+        project.watermarkLogo="";
+        project.watermarkLogoName="";
+        if(project.watermarkMode==="logo")project.watermarkMode="text";
+        else if(project.watermarkMode==="both")project.watermarkMode="text";
+        saveWorkspace();renderDialogs();renderMonitor();
+      });
+      $("#saveWatermark").addEventListener("click",()=>{
+        project.watermarkText=$("#watermarkText").value.trim();
+        project.watermarkMode=$("#watermarkMode").value;
+        project.watermarkPosition=$("#watermarkPosition").value;
+        project.watermarkScale=Number($("#watermarkScale").value)/100;
+        project.watermarkOpacity=Number($("#watermarkOpacity").value)/100;
+        saveWorkspace();renderMonitor();selectComponentPanel("watermarkDialog");
+      });
+      $("#memberForm").addEventListener("submit",event=>{
+        event.preventDefault();const name=$("#memberName").value.trim();if(!name){showToast("Enter a cast member name.");return;}
+        if(editingMember){const member=project.members.find(item=>item.id===editingMember);if(member)Object.assign(member,{name,tag:$("#memberTag").value.trim(),lane:$("#memberLane").value});}
+        else project.members.push({id:nextId++,name,tag:$("#memberTag").value.trim(),lane:$("#memberLane").value});
+        editingMember=null;$("#memberName").value="";$("#memberTag").value="";$("#memberSubmit").textContent="Add";saveWorkspace();renderAll();
+      });
+      $("#memberList").addEventListener("change",event=>{
+        const id=Number(event.target.dataset.memberLane);const member=project.members.find(item=>item.id===id);if(member){member.lane=event.target.value;saveWorkspace();renderAll();}
+      });
+      $("#memberList").addEventListener("click",event=>{
+        const remove=event.target.closest("[data-remove-member]");if(remove){project.members=project.members.filter(item=>item.id!==Number(remove.dataset.removeMember));saveWorkspace();renderAll();return;}
+        const edit=event.target.closest("[data-select-member]");if(edit){const member=project.members.find(item=>item.id===Number(edit.dataset.selectMember));if(!member)return;editingMember=member.id;$("#memberName").value=member.name;$("#memberTag").value=member.tag;$("#memberLane").value=member.lane;$("#memberSubmit").textContent="Save";return;}
+      });
+      $("#monitorFrame").addEventListener("click",event=>{
+        if(event.target.closest("[data-monitor-divider]"))return;
+        const text=event.target.closest("[data-monitor-text-target]");
+        if(text){
+          selectedMonitorTextTarget=text.dataset.monitorTextTarget;
+          renderDialogs();applyMonitorSettings();
+          return;
+        }
+        const card=event.target.closest("[data-cast]");
+        if(!card){
+          selectedMonitorTextTarget=null;
+          renderDialogs();applyMonitorSettings();
+          return;
+        }
+        selectedMember=Number(card.dataset.cast);renderMonitor();
+      });
+      $("#eventForm").addEventListener("submit",saveEvent);
+      $("#eventBack").addEventListener("click",()=>{
+        closeToolDialogs();
+        if(eventBackPanelId)selectComponentPanel(eventBackPanelId);
+      });
+      $("#deleteEvent").addEventListener("click",()=>{if(editingEvent?.id){deleteEvent(editingEvent.type,editingEvent.id);closeToolDialogs();}});
+      $("#timelineTracks").addEventListener("click",event=>{
+        if(audioWasDragged){audioWasDragged=false;event.preventDefault();return;}
+        if(event.target.closest("[data-audio-clip]"))return;
+        const clipButton=event.target.closest("[data-event-kind]");
+        if(clipButton){const type=clipButton.dataset.eventKind,id=Number(clipButton.dataset.eventId),item=findEvent(type,id);if(item)openEvent(type,item);return;}
+        const lane=event.target.closest("[data-lane-kind]");if(!lane)return;
+        const kind=lane.dataset.laneKind,rect=lane.getBoundingClientRect(),beat=timelineStartBeat()+(event.clientX-rect.left)/timelineZoom;
+        if(kind==="audio"){seekToBeat(beat);return;}
+        const position=positionAtBeat(beat);
+        const type=kind==="cueL"||kind==="cueR"?"cue":{move:"move",tempo:"tempo",meter:"meter",section:"section"}[kind];
+        if(type)openEvent(type,null,type==="meter"?{bar:position.bar,beat:1}:position,type==="cue"?{side:kind==="cueL"?"L":"R"}:{});
+      });
+      $("#timelineTracks").addEventListener("pointerdown",event=>{
+        const clip=event.target.closest("[data-audio-clip]");if(!clip)return;
+        event.preventDefault();player.pause();audioDragging={pointerId:event.pointerId,startX:event.clientX,startOffset:Number(project.audioOffsetBeats||0),startSign:timelineStartBeat()};
+        event.currentTarget.setPointerCapture(event.pointerId);
+      });
+      $("#timelineTracks").addEventListener("pointermove",event=>{
+        if(!audioDragging||event.pointerId!==audioDragging.pointerId)return;
+        const delta=(event.clientX-audioDragging.startX)/timelineZoom;
+        if(Math.abs(delta)>.025)audioWasDragged=true;
+        project.audioOffsetBeats=Math.max(-project.numerator,Math.min(1000000,audioDragging.startOffset+delta));
+        const audioLength=Number.isFinite(player.duration)&&player.duration>0?beatAtSeconds(player.duration):project.numerator;
+        const requiredEnd=positionAtBeat(project.audioOffsetBeats+audioLength).bar+2,extend=requiredEnd>timelineEndBar;
+        if(extend)timelineEndBar=requiredEnd;
+        if((timelineStartBeat()<0)!==(audioDragging.startSign<0)||extend)renderTimeline();
+        else {
+          const clip=$("#timelineTracks [data-audio-clip]");
+          if(clip)clip.style.left=(project.audioOffsetBeats-timelineStartBeat())*timelineZoom+"px";
+          updatePlayhead();renderMonitor();
+        }
+      });
+      ["pointerup","pointercancel"].forEach(type=>$("#timelineTracks").addEventListener(type,event=>{
+        if(!audioDragging||event.pointerId!==audioDragging.pointerId)return;
+        audioDragging=null;saveWorkspace();renderAll();
+        if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);
+        setTimeout(()=>{audioWasDragged=false;},250);
+      }));
+      $("#rulerBody").addEventListener("pointerdown",event=>{
+        if(!player.src){showToast("Choose an audio file before scrubbing.");return;}
+        event.preventDefault();scrubbing=true;player.pause();event.currentTarget.setPointerCapture(event.pointerId);
+        const rect=event.currentTarget.getBoundingClientRect();seekToBeat(timelineStartBeat()+(event.clientX-rect.left)/timelineZoom);
+      });
+      $("#rulerBody").addEventListener("pointermove",event=>{
+        if(!scrubbing)return;const rect=event.currentTarget.getBoundingClientRect();
+        seekToBeat(timelineStartBeat()+(event.clientX-rect.left)/timelineZoom);
+      });
+      ["pointerup","pointercancel"].forEach(type=>$("#rulerBody").addEventListener(type,event=>{
+        if(!scrubbing)return;scrubbing=false;
+        if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);
+      }));
+      document.addEventListener("click",event=>{
+        const add=event.target.closest("[data-add-event]");if(add){const type=add.dataset.addEvent;openEvent(type,null,null,{side:add.dataset.cueSide});return;}
+        const edit=event.target.closest("[data-edit-kind]");if(edit){const item=findEvent(edit.dataset.editKind,Number(edit.dataset.editId));if(item)openEvent(edit.dataset.editKind,item);}
+      });
+      function prepareExportRange() {
+        const start=positionAtBeat(Number(project.audioOffsetBeats||0));
+        const end=Number.isFinite(player.duration)&&player.duration>0
+          ?positionAtBeat(Math.ceil(timelineBeatAtAudioTime(player.duration)))
+          :positionAtBeat(bars(12)[11].start+bars(12)[11].num);
+        $("#exportInBar").value=start.bar;$("#exportInBeat").value=start.beat;
+        $("#exportOutBar").value=end.bar;$("#exportOutBeat").value=end.beat;
+        $("#exportProjectName").textContent=project.name;
+        $("#exportRangeSummary").textContent=`Measure ${start.bar} · beat ${start.beat} → measure ${end.bar} · beat ${end.beat}`;
+      }
+      $("#exportOpen").addEventListener("click",()=>{prepareExportRange();openDialog("exportDialog");});
+      function setExportAnimations(seconds) {
+        const beat=timelineBeatAtAudioTime(seconds),from={};
+        project.moves.forEach(item=>{
+          const start=eventBeat("move",item),end=start+item.length;
+          if(beat<start||beat>=end)return;
+          project.members.forEach(member=>{
+            const matches=(item.target==="all"||String(item.target)===String(member.id))&&(!item.tag||member.tag.toLowerCase()===item.tag.toLowerCase());
+            if(matches)from[member.id]={from:item.lane==="left"?"right":item.lane==="right"?"left":"on",style:item.animation||"slide",duration:Math.max(.15,item.length*secondsPerBeat(start)),started:secondsAtBeat(start)};
+          });
+        });
+        animations=from;
+      }
+      async function fastExportMp4(startSeconds,endSeconds,quality) {
+        if(typeof VideoEncoder==="undefined"||typeof AudioEncoder==="undefined"||typeof VideoFrame==="undefined"||typeof AudioData==="undefined")return false;
+        const originalTime=player.currentTime,originalPaused=player.paused;
+        $("#exportStart").classList.add("busy");$("#exportStart").textContent="Rendering fast…";
+        try{
+          const [mp4Muxer,html2canvasModule]=await Promise.all([
+            import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/+esm"),
+            import("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/+esm")
+          ]);
+          const html2canvas=html2canvasModule.default;
+          const sizes={720:[1280,720],1080:[1920,1080],2160:[3840,2160]},[width,height]=sizes[quality];
+          const videoSupport=await VideoEncoder.isConfigSupported({codec:"avc1.42001f",width,height,framerate:30,bitrate:quality===2160?16000000:quality===1080?8000000:5000000});
+          if(!videoSupport.supported){$("#exportStart").classList.remove("busy");$("#exportStart").textContent="Export MP4";return false;}
+          const audioContext=new AudioContext(),response=await fetch(player.src),audioBuffer=await audioContext.decodeAudioData(await response.arrayBuffer());
+          const sampleRate=audioBuffer.sampleRate,numberOfChannels=Math.min(2,audioBuffer.numberOfChannels);
+          const audioSupport=await AudioEncoder.isConfigSupported({codec:"mp4a.40.2",sampleRate,numberOfChannels,bitrate:128000});
+          if(!audioSupport.supported){await audioContext.close();$("#exportStart").classList.remove("busy");$("#exportStart").textContent="Export MP4";return false;}
+          const target=new mp4Muxer.ArrayBufferTarget(),muxer=new mp4Muxer.Muxer({
+            target,video:{codec:"avc",width,height},audio:{codec:"aac",sampleRate,numberOfChannels},fastStart:"fragmented"
+          });
+          const videoEncoder=new VideoEncoder({
+            output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),
+            error:error=>{throw error;}
+          });
+          const audioEncoder=new AudioEncoder({
+            output:(chunk,meta)=>muxer.addAudioChunk(chunk,meta),
+            error:error=>{throw error;}
+          });
+          videoEncoder.configure({codec:"avc1.42001f",width,height,framerate:30,bitrate:quality===2160?16000000:quality===1080?8000000:5000000,latencyMode:"quality"});
+          audioEncoder.configure({codec:"mp4a.40.2",sampleRate,numberOfChannels,bitrate:128000});
+          const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+          const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Could not create the export canvas.");
+          const monitorFrame=$("#monitorFrame"),monitorRect=monitorFrame.getBoundingClientRect();
+          monitorFrame.classList.add("exporting");
+          const duration=Math.max(0,endSeconds-startSeconds),frameCount=Math.ceil(duration*30);
+          player.pause();
+          for(let i=0;i<frameCount;i++){
+            const seconds=Math.min(endSeconds,startSeconds+i/30);
+            player.currentTime=seconds;setExportAnimations(seconds);renderMonitor(animations);
+            const captured=await html2canvas(monitorFrame,{
+              scale:width/monitorRect.width,
+              width:monitorRect.width,
+              height:monitorRect.height,
+              backgroundColor:"#000",
+              logging:false,
+              useCORS:true
+            });
+            ctx.clearRect(0,0,width,height);ctx.drawImage(captured,0,0,width,height);
+            const frame=new VideoFrame(canvas,{timestamp:Math.round(i*1e6/30),duration:Math.round(1e6/30)});
+            videoEncoder.encode(frame,{keyFrame:i%60===0});frame.close();
+            if(i%30===29)await new Promise(resolve=>setTimeout(resolve,0));
+          }
+          const startFrame=Math.floor(startSeconds*sampleRate),endFrame=Math.min(audioBuffer.length,Math.ceil(endSeconds*sampleRate));
+          for(let frame=startFrame;frame<endFrame;frame+=1024){
+            const frames=Math.min(1024,endFrame-frame),planar=new Float32Array(frames*numberOfChannels);
+            for(let channel=0;channel<numberOfChannels;channel++)planar.set(audioBuffer.getChannelData(channel).subarray(frame,frame+frames),channel*frames);
+            const audioData=new AudioData({format:"f32-planar",sampleRate,numberOfFrames:frames,numberOfChannels,timestamp:Math.round(frame*1e6/sampleRate),data:planar});
+            audioEncoder.encode(audioData);audioData.close();
+          }
+          await Promise.all([videoEncoder.flush(),audioEncoder.flush()]);
+          muxer.finalize();await audioContext.close();
+          monitorFrame.classList.remove("exporting");
+          const blob=new Blob([target.buffer],{type:"video/mp4"}),link=document.createElement("a");
+          link.href=URL.createObjectURL(blob);link.download=(project.name||"cueframe")+"-"+quality+"p.mp4";link.click();
+          setTimeout(()=>URL.revokeObjectURL(link.href),1500);
+          player.currentTime=originalTime;if(!originalPaused)player.play().catch(()=>{});
+          $("#exportStart").classList.remove("busy");$("#exportStart").textContent="Export MP4";$("#exportDialog").close();
+          showToast("MP4 exported fast at "+quality+"p.");return true;
+        }catch(error){
+          console.error("Fast MP4 export failed.",error);
+          $("#monitorFrame").classList.remove("exporting");
+          player.currentTime=originalTime;if(!originalPaused)player.play().catch(()=>{});
+          $("#exportStart").classList.remove("busy");$("#exportStart").textContent="Export MP4";
+          showToast("Fast MP4 export could not be completed.");return false;
+        }
+      }
+      function drawOutput(ctx,width,height) {
+        const sx=width/1280,sy=height/720,s=Math.min(sx,sy),sideX=width*(1-clamp(project.monitorSideWidth,15,38)/100),textScale=clamp(project.monitorTextScale,.6,1.5);
+        const targetFont=(target,size)=>{
+          const style=monitorTextStyleFor(target),family=style.font,fontFamily=`"${family}",${family==="Georgia"?"serif":"sans-serif"}`;
+          return `${style.style==="italic"?"italic ":""}${style.weight} ${size*s*style.scale}px ${fontFamily}`;
+        };
+        const targetText=(target,value,defaultUpper=false)=>{
+          const style=monitorTextStyleFor(target);
+          return String(value??"")[style.caps||defaultUpper?"toUpperCase":"toString"]();
+        };
+        const targetFill=(target,value,x,y,size,align="left",defaultUpper=false)=>{
+          const style=monitorTextStyleFor(target);
+          ctx.save();ctx.fillStyle=style.color;ctx.font=targetFont(target,size);ctx.textAlign=align;
+          if(style.glow){ctx.shadowColor=style.color;ctx.shadowBlur=3*s;}
+          ctx.fillText(targetText(target,value,defaultUpper),x,y);ctx.restore();
+        };
+        const targetWrapped=(target,value,x,y,maxWidth,size,lineHeight,align="left",defaultUpper=false)=>{
+          const style=monitorTextStyleFor(target),text=targetText(target,value,defaultUpper);
+          ctx.save();ctx.fillStyle=style.color;ctx.font=targetFont(target,size);ctx.textAlign=align;
+          if(style.glow){ctx.shadowColor=style.color;ctx.shadowBlur=3*s;}
+          const words=text.split(/\s+/),lines=[];let line="";
+          const pushWord=word=>{
+            if(ctx.measureText(word).width<=maxWidth){const test=line?`${line} ${word}`:word;if(line&&ctx.measureText(test).width>maxWidth){lines.push(line);line=word;}else line=test;return;}
+            if(line){lines.push(line);line="";}
+            let chunk="";
+            for(const char of word){const test=chunk+char;if(ctx.measureText(test).width>maxWidth&&chunk){lines.push(chunk);chunk=char;}else chunk=test;}
+            if(chunk)line=chunk;
+          };
+          words.forEach(pushWord);
+          if(line)lines.push(line);
+          const firstY=y-(lines.length-1)*lineHeight*s*.5;
+          lines.forEach((part,index)=>ctx.fillText(part,x,firstY+index*lineHeight*s));ctx.restore();
+        };
+        const lineStyle=(width=2)=>{
+          ctx.strokeStyle="#d9d9d2";ctx.lineWidth=width*s;ctx.setLineDash([]);
+        };
+        ctx.fillStyle="#000";ctx.fillRect(0,0,width,height);
+        lineStyle();ctx.beginPath();ctx.moveTo(sideX,0);ctx.lineTo(sideX,height);ctx.stroke();
+        const lanes=[["left","LEFT SIDE","#a7c7df"],["on","ON STAGE","#e6ad76"],["right","RIGHT SIDE","#81d8a2"]];
+        const contentX=10*sx,contentWidth=sideX-20*sx,first=clamp(project.monitorLaneSplit1,18,64)/100,second=clamp(project.monitorLaneSplit2,first*100+18,82)/100;
+        const laneWidths=[contentWidth*first,contentWidth*(second-first),contentWidth*(1-second)];
+        const laneStarts=[contentX,contentX+laneWidths[0],contentX+laneWidths[0]+laneWidths[1]];
+        lanes.forEach((lane,index)=>{
+          const x=laneStarts[index],w=laneWidths[index];
+          targetFill(["laneLeft","laneOn","laneRight"][index],lane[1],x+10*sx,36*sy,17,"left",true);
+          ctx.strokeStyle="#333";ctx.lineWidth=s;ctx.beginPath();ctx.moveTo(x,49*sy);ctx.lineTo(x+w,49*sy);ctx.stroke();
+          if(index<2){ctx.beginPath();ctx.moveTo(x+w,0);ctx.lineTo(x+w,Math.max(0,height-720*clamp(project.monitorLyricsHeight,12,35)/100));ctx.stroke();}
+          const cast=project.members.filter(member=>member.lane===lane[0]);
+          cast.forEach((member,memberIndex)=>{
+            const col=memberIndex%2,row=Math.floor(memberIndex/2),cardWidth=w/2,px=x+col*cardWidth+cardWidth/2,py=(82+row*48)*sy,animation=animations[member.id];
+            ctx.save();if(animation){const progress=Math.min(1,Math.max(0,(player.currentTime-animation.started)/animation.duration));if(animation.style==="fade")ctx.globalAlpha=progress;else if(animation.style==="slide")ctx.translate((animation.from==="left"?-45:animation.from==="right"?45:0)*(1-progress)*sx,0);}
+            targetFill("castName",member.name,px,py,15,"center",true);
+            targetFill("castRole",member.tag||"",px,py+14*sy,10,"center",true);ctx.restore();
+          });
+        });
+        const lyricDividerY=height*(1-clamp(project.monitorLyricsHeight,12,35)/100);
+        lineStyle();ctx.beginPath();ctx.moveTo(8*sx,lyricDividerY);ctx.lineTo(sideX,lyricDividerY);ctx.stroke();
+        const lyric=lyrics.filter(line=>line.begin<=(player.currentTime||0)).slice(-1)[0];
+        const nextLyric=lyrics.find(line=>line.begin>(player.currentTime||0));
+        const songEnd=height*clamp(project.monitorSongHeight,12,30)/100,meterEnd=songEnd+height*clamp(project.monitorMeterHeight,6,20)/100,clockEnd=meterEnd+height*clamp(project.monitorClockHeight,8,22)/100,countsEnd=clockEnd+height*clamp(project.monitorCountsHeight,8,24)/100,watermarkTop=height*(1-clamp(project.monitorWatermarkHeight,8,22)/100);
+        if(lyric){
+          const duration=Math.max(.1,(lyric.end||lyric.begin+4)-lyric.begin),progress=Math.max(0,Math.min(1,((player.currentTime||0)-lyric.begin)/duration));
+          targetWrapped("lyricNow",lyric.text,30*sx,lyricDividerY+62*sy,sideX-60*sx,22,26,"left");
+          ctx.save();ctx.globalAlpha=.55;ctx.fillStyle="#f2c94c";ctx.fillRect(30*sx,lyricDividerY+74*sy,(sideX-60*sx)*progress,3*sy);ctx.restore();
+        }
+        if(nextLyric)targetWrapped("lyricNext",nextLyric.text,30*sx,lyricDividerY+98*sy,sideX-60*sx,14,18,"left");
+        targetWrapped("trackTitle",project.trackTitle||project.name,sideX+(width-sideX)/2,(songEnd/2), (width-sideX)-24*sx,19,22,"center",true);
+        [0,songEnd,meterEnd,clockEnd,countsEnd,watermarkTop].forEach(y=>{lineStyle();ctx.beginPath();ctx.moveTo(sideX,y);ctx.lineTo(width,y);ctx.stroke();});
+        const beat=timelineBeatAtAudioTime(player.currentTime||0),pos=positionAtBeat(beat),tempo=bpmAtBeat(beat),meter=meterAtBeat(beat);
+        const meterCenter=songEnd+(meterEnd-songEnd)/2,clockCenter=meterEnd+(clockEnd-meterEnd)/2,countsCenter=clockEnd+(countsEnd-clockEnd)/2;
+        targetFill("tempoMeter",`${tempo.bpm} ${tempo.dotted?"♩.":({1:"𝅝",2:"𝅗𝅥",4:"♩",8:"♪",16:"𝅘𝅥𝅯",32:"𝅘𝅥𝅰"}[tempo.note]||"♩")}  |  ${meter.numerator}/${meter.denominator}`,sideX+(width-sideX)/2,meterCenter,22,"center");
+        targetFill("timeLabel","TIME",sideX+(width-sideX)/2,clockCenter-20*sy,13,"center",true);
+        targetFill("time",`${Math.floor((player.currentTime||0)/60)}:${String(Math.floor((player.currentTime||0)%60)).padStart(2,"0")}.${Math.floor(((player.currentTime||0)%1)*10)}`,sideX+(width-sideX)/2,clockCenter+20*sy,38,"center");
+        targetFill("positionLabel","MEAS · BEAT",sideX+(width-sideX)*.25,countsCenter-22*sy,13,"center",true);
+        targetFill("sectionLabel","SECTION",sideX+(width-sideX)*.75,countsCenter-22*sy,13,"center",true);
+        targetFill("measureBeat",`${pos.bar} · ${pos.beat}`,sideX+(width-sideX)*.25,countsCenter+22*sy,34,"center");
+        const section=sectionAt(beat);targetFill("section",section?section.name:"—",sideX+(width-sideX)*.75,countsCenter+22*sy,14,"center");
+        const drawCue=(side,label,y)=>{
+          const cue=activeCueFor(side,beat),headerTarget=side==="L"?"cueHeaderLeft":"cueHeaderRight";
+          targetFill(headerTarget,label,sideX+12*sx,(y-30)*sy,11,"left",true);
+          if(!cue){targetFill("cueDetails","No active call",sideX+12*sx,(y+18)*sy,10,"left");return;}
+          targetWrapped("cueTitle",cueTitle(cue),sideX+12*sx,(y-10)*sy,(width-sideX)-24*sx,13,16,"left");
+          if(cue.text&&cue.title)targetWrapped("cueDetails",cue.text,sideX+12*sx,(y+10)*sy,(width-sideX)-24*sx,9,12,"left");
+          targetFill("cueExpiry",cueCountdown(cue,beat),sideX+12*sx,(y+28)*sy,9,"left");
+          const duration=cueExpiryBeat(cue)-eventBeat("cue",cue),remaining=duration>0?Math.max(0,Math.min(1,(cueExpiryBeat(cue)-beat)/duration)):0;
+          ctx.fillStyle="#393b3e";ctx.fillRect(sideX+12*sx,(y+36)*sy,(width-sideX-24*sx),3*sy);
+          ctx.fillStyle="#f2c94c";ctx.fillRect(sideX+12*sx,(y+36)*sy,(width-sideX-24*sx)*remaining,3*sy);
+        };
+        const cueRegionTop=countsEnd,cueRegionBottom=watermarkTop,cueBoxHeight=(cueRegionBottom-cueRegionTop)/2;
+        lineStyle(1);ctx.beginPath();ctx.moveTo(sideX,cueRegionTop+cueBoxHeight);ctx.lineTo(width,cueRegionTop+cueBoxHeight);ctx.stroke();
+        drawCue("L","LEFT STAGE MANAGER",(cueRegionTop+cueBoxHeight/2)/sy);
+        drawCue("R","RIGHT STAGE MANAGER",(cueRegionTop+cueBoxHeight*1.5)/sy);
+        const watermarkMode=project.watermarkMode||"text",watermarkPosition=project.watermarkPosition||"bottom-right";
+        const watermarkScale=clamp(project.watermarkScale||1,.4,1.4),watermarkOpacity=clamp(project.watermarkOpacity||.85,.2,1);
+        const watermarkAtTop=watermarkPosition.startsWith("top"),watermarkLeft=watermarkPosition.endsWith("left");
+        const watermarkGap=24*sx,watermarkRegionTop=watermarkAtTop?0:watermarkTop,watermarkRegionBottom=watermarkAtTop?watermarkTop:height;
+        const watermarkX=watermarkLeft?sideX+watermarkGap:width-watermarkGap,watermarkY=(watermarkRegionTop+watermarkRegionBottom)/2;
+        ctx.save();ctx.globalAlpha=watermarkOpacity;ctx.textAlign=watermarkLeft?"left":"right";
+        if(watermarkMode==="text"||watermarkMode==="both"){
+          const watermarkAlign=watermarkMode==="text"?"center":watermarkLeft?"left":"right";
+          targetWrapped("watermark",String(project.watermarkText||""),watermarkMode==="text"?sideX+(width-sideX)/2:watermarkX,watermarkY,(width-sideX)-2*watermarkGap,16*watermarkScale,15*watermarkScale,watermarkAlign);
+        }
+        if((watermarkMode==="logo"||watermarkMode==="both")&&watermarkLogoImage){
+          const maxWidth=(width-sideX)*.55*watermarkScale,maxHeight=40*sy*watermarkScale,ratio=watermarkLogoImage.naturalWidth/watermarkLogoImage.naturalHeight;
+          let logoWidth=Math.min(maxWidth,maxHeight*ratio),logoHeight=logoWidth/ratio;
+          if(logoHeight>maxHeight){logoHeight=maxHeight;logoWidth=logoHeight*ratio;}
+          const logoX=watermarkLeft?watermarkX:watermarkX-logoWidth,logoY=watermarkAtTop?watermarkY+5*sy:watermarkY-logoHeight-30*sy;
+          ctx.drawImage(watermarkLogoImage,logoX,logoY,logoWidth,logoHeight);
+        }
+        ctx.restore();
+      }
+      $("#exportStart").addEventListener("click",async()=>{
+        if(!player.src){showToast("Choose an audio file before exporting.");return;}
+        const inBar=Number($("#exportInBar").value),inBeat=Number($("#exportInBeat").value),outBar=Number($("#exportOutBar").value),outBeat=Number($("#exportOutBeat").value);
+        const inMeter=inBar===0?{num:project.numerator}:bars(Math.max(160,inBar))[inBar-1],outMeter=outBar===0?{num:project.numerator}:bars(Math.max(160,outBar))[outBar-1];
+        if(!inMeter||!outMeter||inBeat<1||inBeat>inMeter.num||outBeat<1||outBeat>outMeter.num){showToast("Enter valid measure and beat positions.");return;}
+        const offset=Number(project.audioOffsetBeats||0),startBeat=beatAtPosition(inBar,inBeat),endBeat=beatAtPosition(outBar,outBeat);
+        if(endBeat<=startBeat){showToast("The export out point must follow the in point.");return;}
+        const startSeconds=Math.max(0,secondsAtBeat(startBeat-offset));
+        const endSeconds=Math.min(Number.isFinite(player.duration)?player.duration:Infinity,Math.max(0,secondsAtBeat(endBeat-offset)));
+        if(!Number.isFinite(endSeconds)||endSeconds<=startSeconds){showToast("The selected range contains no audio.");return;}
+        const quality=Number($('input[name="quality"]:checked').value);
+        await document.fonts.ready;
+        await loadWatermarkLogo();
+        const exported=await fastExportMp4(startSeconds,endSeconds,quality);
+        if(!exported){
+          $("#exportStart").classList.remove("busy");
+          $("#exportStart").textContent="Export MP4";
+          showToast("Fast MP4 export requires WebCodecs support in this browser.");
+        }
+      });
+      player.volume=project.volume;player.loop=project.loop;
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
