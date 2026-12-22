@@ -80,3 +80,49 @@ The OAuth redirect behavior is handled by Google Identity Services in the browse
 ## Project files
 
 Use **File > Save as file** to download a `.cueframe.json` project file and **File > Import project** to load one. Signed-in Gmail accounts can also save and open projects from Google Drive.
+
+## Supabase database
+
+The app automatically syncs the current project to Supabase when it runs on Vercel. Browser localStorage remains the fallback if the database is unavailable.
+
+In the Supabase SQL editor, create this table and public policies:
+
+```sql
+create table public.cueframe_projects (
+  id text primary key,
+  name text not null,
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.cueframe_projects enable row level security;
+
+create policy "Cueframe projects are readable"
+on public.cueframe_projects for select
+using (true);
+
+create policy "Cueframe projects can be inserted"
+on public.cueframe_projects for insert
+with check (true);
+
+create policy "Cueframe projects can be updated"
+on public.cueframe_projects for update
+using (true)
+with check (true);
+```
+
+The required columns are:
+
+- `id` (`text`, primary key): Cueframe's project UUID.
+- `name` (`text`): The project name, used for quick display and sorting.
+- `data` (`jsonb`): The complete Cueframe project object.
+- `updated_at` (`timestamptz`): Last save time; defaults to the current time.
+
+In Vercel, add these project environment variables:
+
+- `SUPABASE_URL`: Your Supabase project URL, for example `https://your-project.supabase.co`.
+- `SUPABASE_ANON_KEY`: The project's anon/public key.
+
+Redeploy after adding the variables. The serverless endpoint is `/api/projects`.
+
+The sample policies allow any visitor to read and write projects. For a private production app, replace them with authenticated policies and connect Supabase Auth to the app.

@@ -798,6 +798,7 @@
       const laneNames = {left:"Left side",on:"On stage",right:"Right side",inactive:"Not active"};
       let nextId = 100, selectedMember = null, editingMember = null, editingEvent = null, eventBackPanelId = null, selectedMonitorTextTarget = null, projectDialogMode = "new", lastBeat = -1;
       let toastTimer, lyrics = [], audioUrl = null, exportContext = null, exportDestination = null, watermarkLogoImage = null;
+      let databaseSaveTimer = null;
       let googleAccessToken = null, googleUser = null, googleTokenClient = null;
       let playbackFrame = 0, scrubbing = false, audioDragging = null, audioWasDragged = false, monitorDividerDrag = null, timelineRangeDrag = null, timelineEndBar = 12, timelineZoom = 28, monitorResizeObserver = null;
       const audioSources = new Map();
@@ -908,6 +909,44 @@
       function saveWorkspace() {
         try { localStorage.setItem("cueframe-projects-v2",JSON.stringify(workspace)); $("#saveLabel").textContent="Saved on this device"; }
         catch(error) { $("#saveLabel").textContent="Local save unavailable"; showToast("Could not save this project: "+error.message); }
+        queueDatabaseSave();
+      }
+      function queueDatabaseSave() {
+        clearTimeout(databaseSaveTimer);
+        databaseSaveTimer=setTimeout(()=>saveProjectToDatabase().catch(error=>{
+          console.warn("Could not sync the project to Supabase.",error);
+          $("#saveLabel").textContent="Saved on this device";
+        }),500);
+      }
+      async function saveProjectToDatabase() {
+        const response=await fetch("/api/projects",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({project})});
+        if(!response.ok) {
+          const body=await response.json().catch(()=>({}));
+          throw new Error(body.error||"Could not sync the project to Supabase.");
+        }
+        $("#saveLabel").textContent="Saved to database";
+      }
+      async function loadDatabaseProjects() {
+        try {
+          const response=await fetch("/api/projects",{headers:{Accept:"application/json"}});
+          if(!response.ok)throw new Error("Could not load projects from the database.");
+          const rows=await response.json();
+          if(!Array.isArray(rows)||!rows.length)return;
+          const databaseProjects=rows.map(row=>({
+            ...row.data,
+            id:row.id,
+            name:typeof row.data?.name==="string"?row.data.name:row.name
+          })).filter(item=>item&&typeof item==="object"&&typeof item.id==="string");
+          if(!databaseProjects.length)return;
+          const databaseById=new Map(databaseProjects.map(item=>[item.id,item]));
+          const localProjects=workspace.projects.filter(item=>!databaseById.has(item.id));
+          workspace.projects=[...databaseProjects,...localProjects];
+          workspace.activeId=workspace.projects.some(item=>item.id===workspace.activeId)?workspace.activeId:workspace.projects[0].id;
+          project=workspace.projects.find(item=>item.id===workspace.activeId)||workspace.projects[0];
+          renderAll();saveWorkspace();showLanding();
+        } catch(error) {
+          console.warn("Database projects are unavailable; using local projects.",error);
+        }
       }
       function escapeHtml(value) { return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch])); }
       function formatTime(seconds) { const n=Math.max(0,Number(seconds)||0); return Math.floor(n/60)+":"+String(Math.floor(n%60)).padStart(2,"0"); }
@@ -1416,7 +1455,7 @@
         player.load();renderAll();saveWorkspace();showEditor();
       }
 
-      renderAll();saveWorkspace();showLanding();
+      renderAll();saveWorkspace();showLanding();loadDatabaseProjects();
       $("#landingNewProject").addEventListener("click",()=>openProjectDialog("new"));
       $("#homeButton").addEventListener("click",showLanding);
       $("#projectCards").addEventListener("click",event=>{
